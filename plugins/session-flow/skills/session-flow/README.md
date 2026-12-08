@@ -1,6 +1,6 @@
 # session-flow
 
-**One fixed order for every session: one job per session, one step at a time, one note per job.**
+**One clear track for a job: a note per job, one session at a time, a handoff before a chat gets too big.**
 
 ## What it is
 A Claude Code plugin (a skill, a small script `flow.py`, a Stop hook, a band of buttons and a job tree pane) that runs each job as a tree of sessions. Each job gets a folder of notes at `<project>/.session-flow-note/<job>/NOTE.md`. A job that splits gets subtasks, each in its own new session, run one after another, never in parallel. A parent session waits until all its subtasks are done; then flow.py rolls their results up into its note (or a fresh roll-up chat does, when joining needs a model). Finished sessions are retired (their chats go to a 7-day trash), so no sessions are left over. You only deal with the notes.
@@ -30,7 +30,7 @@ flowchart TD
     Q -->|no| F[Write Result and Gist out<br/>flow finish]
     F --> R{Parent has more<br/>open subtasks?}
     R -->|yes| C
-    R -->|no, parent exists| WK[flow.py rolls the parent up<br/>or a fresh roll-up chat does]
+    R -->|no, parent exists| WK[flow.py rolls the parent up]
     WK --> R
     R -->|no parent| D([Job complete:<br/>the root note holds everything])
     W -. "token limit (150K), no open subtasks" .-> H[Write Handoff<br/>flow relay: fresh session, same note]
@@ -39,12 +39,12 @@ flowchart TD
 
 - **`flow.py` makes every decision:** which session opens next, when a parent rolls up, which one is retired. It refuses to finish a parent with an open subtask, to finish without a Result, to start a second subtask while one runs, and to hand off a session that has open subtasks.
 - **Gist:** each step's "Gist out" is copied into the next sibling's "Gist in". Each step's Result is copied into the parent's "Children's results".
-- **Token limit:** a Stop hook reads the chat's context size from its transcript. At the limit (150K by default; set in thousands, so `token_limit: 150` means 150K) it asks the session once to write a Handoff and relay to a fresh session on the same note.
-- **Terminal:** new sessions open in a new tab through an opener: iTerm2, Terminal.app, tmux, or `print` (the command is printed for you to run). `auto` picks one. A waiting parent is never woken: flow.py rolls it up.
+- **Token limit:** a Stop hook reads the chat's context size from its transcript. At the limit soft 150K, hard 200K (`soft_limit`, `hard_limit`, in thousands) it asks the session to finish its step, write a Handoff and relay to a fresh session on the same note; at the hard limit it hands off at once.
+- **Terminal:** new sessions open in a new tab through an opener: iTerm2 or `print` (the command is printed for you to run). `auto` picks one. A waiting parent is never woken: flow.py rolls it up.
 - **Retiring:** a finished chat asks you to type `/exit`; its history then moves to the trash (`~/.claude/session-flow/trash/<date>/`), emptied after 7 days. Move a `.jsonl` back to `~/.claude/projects/<folder>/` to restore it.
 - **Desktop app:** opening, waking and deleting chats can't be scripted there, so `flow.py` saves a manual step. The plugin's band turns it into a button (**Start next session** opens a new chat with its first message filled in).
 - **Model router:** every note gets a suggested model and effort from its type and size (`suggested:` header); `flow.py model <note> <model> [effort]`, or the band and pane buttons, pick another. New chats start with `--model`/`--effort` from the pick, else the suggestion. It never picks by itself.
-- **Session flow pane:** `/flow` (alias `/flow-tree`) with tabs Task (only this chat's job: status, subtasks, and this chat's to-do list under its row; chat details folded below), All jobs (every job of the project with its subtasks and status, **Go to chat**, **Start chat**, **Open note**), Replay and Settings (on/off per module, token limit, router, opener).
+- **Session flow pane:** `/flow` (alias `/flow-tree`) with tabs Task (the main view: this chat's job tree, with this chat's to-do list under its row; the whole tree for a chat outside any job), All jobs (every job of the project with its subtasks and status, **Go to chat**, **Start chat**, **Open note**) and Settings (the band's two switches, token limit, router, opener).
 - **Desktop-only folders** (optional, off by default; config key `separation`): listed folders never get terminal tabs, only manual steps.
 
 ## Use it when you say
@@ -59,7 +59,7 @@ flowchart TD
 ```
 The plugin brings the skill, the Stop hook, the band and the job tree pane. To install the skill by hand instead, see the [plugin README](../../README.md#by-hand-skill-only).
 
-Needs Python 3.8+. Works on macOS (terminal and desktop app), Linux and WSL (tmux, or printed commands). Native Windows: printed commands only, untested.
+Needs Python 3.8+. Works on macOS (terminal and desktop app), Linux and WSL (printed commands). Native Windows: printed commands only, untested.
 
 The [plugin README](../../README.md) has the first-job walkthrough, all settings, `flow doctor`, trash and restore, and troubleshooting.
 

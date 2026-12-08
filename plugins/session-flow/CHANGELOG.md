@@ -1,6 +1,31 @@
 # Changelog
 
-Details, decisions and measurements for each version: [docs/all-in-one-design.md](docs/all-in-one-design.md).
+Details and decisions up to 1.19: [docs/history/all-in-one-design.md](docs/history/all-in-one-design.md) (the measurement scripts were removed in 2.0.0).
+
+## 2.0.0 (2026-12-08): the lighter redesign
+Engine
+- Cut the roll-up chat (`flow split --rollup` is refused; joining work is the last subtask) and the desktop "nest this chat" step. Parent wake is gone (auto roll-up never needed it).
+- Cut the prompt hook's cold-chat block; the meter's Hand off button is the one cold path.
+- Openers: only `iterm` and `print` (`auto` = iTerm2 on a Mac that has it, else print). Terminal.app, tmux and `launcher` are gone.
+- Limits: `soft_limit` 150K (finish the step, then hand off) and `hard_limit` 200K (hand off at once) replace `token_limit` (400K). An old `config.json` is migrated once.
+- Router: three roles. Opus plans, Sonnet builds code with an Opus advisor (`--advisor opus` in a terminal chat), Haiku does size S, docs, style, chore, ci, build and subagents.
+- A Task with no done-when gets a prompt to write one; `flow add --blocked-by`; `flow split` prints the numbered list (what each delivers, blocked by); Handoff and Gist out carry `Suggested skills:`; Children's results is one line and a link per subtask.
+- `flow.py` (3,039 lines) is split into `scripts/flowlib/` (base, router, notes, sessions, hooks, commands, admin, tree); `flow.py` is the entry point.
+Docs
+- SKILL.md rewritten lean (description about 400 characters; only jobs that edit files or need more than one session; grill big asks, subtask = compound phase, merge small ones, confirm the list, soft/hard limits, optional retro, implement then tdd then code-review). reference.md and both READMEs trimmed to match, with a quick start.
+- Removed `docs/measure/` and `scripts/measure_tokens.py`; the old design doc moved to `docs/history/`.
+Mods and pane
+- Cut mods: the progress bar (and its `plan` tool), the chat details in the Task tab (helpers, connectors, files, skills, cost), Shape, Reflect and Replay, with their tests, commands (`/shape`, `/reflect`, `/replay`), band slots, Settings rows and the Replay tab. `NOTICE` (Replay's Apache-2.0 credit) goes with Replay.
+- Meter: Keep warm (`/keepwarm`) is gone. Its **Hand off** button is the one cold-cache handoff path.
+- Settings tab: only the switches left: Flow steps, Context meter, soft limit, router, opener (auto → iterm → print). `modules` is now `{"flow": true, "meter": true}`; an old `config.json` loses the cut switches and the `reflect` key once (logged).
+- Pane: three tabs (Task, All jobs, Settings). The job tree is the main view: Task shows this chat's job tree with its to-do list (now `hooks/pane/todo.tsx`, fed by `TodoWrite`/`TaskCreate`/`TaskUpdate`); a chat outside any job sees the whole tree there.
+- `flow doctor` warns only about benAI mods session-flow still covers (handoff, cache-clock, mods).
+
+## 1.19.0 (2026-12-06)
+- Desktop app: the suggested (or picked) model is applied. The new chat's first message carries `Model: switch this chat to Sonnet 5.5 · low first (model claude-sonnet-5-5, effort low).`, and SKILL.md step 1 has the chat switch itself with the app's `set_session_model` / `set_session_effort` on `"self"` before it claims the note (the app may ask to approve). The desktop new-chat link has no model parameter (checked in the app), so this is the only way.
+- Two desktop apps side by side (e.g. Claude and a "Claude Work" copy): Start and Go to chat open in the app the button was pressed in. Both apps claim `claude://`, so on macOS the link goes to the running app by its bundle id (`open -b $__CFBundleIdentifier`), not to the default one. `flow goto` also finds chats of a second app's data folder (`Application Support/Claude-*`).
+- The subtasks bar of a waiting parent chat updates by itself (every 15 s while it has open subtasks); before, it stayed at the counts it had when the chat went quiet ("Tasks 0/6").
+- A chat whose folder is above its project (a desktop environment folder like `~/Work/Company`, with the notes in `~/Work/Company/app`) finds its own note: `tree`, the pane's Task tab, the band and the hooks look in the project folders right below the chat's folder too. Before, such a subtask chat said "This chat is not part of a session-flow job".
 
 ## 1.18.0 (2026-12-05)
 - Pane looks less cramped. The tab bar draws the active tab as a filled pill, the others 2 columns apart, Hide as a small ✕, and a thin rule under the bar.

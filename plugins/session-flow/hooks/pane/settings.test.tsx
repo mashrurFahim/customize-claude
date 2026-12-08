@@ -3,7 +3,7 @@ import type { TestBody } from 'claude-code/testing'
 
 import { nextOpener, stepLimit } from './settings'
 
-// The pane's Settings tab (pane/settings.tsx): On/Off per own module, the token limit, the
+// The pane's Settings tab (pane/settings.tsx): On/Off for the band's two parts, the token limit, the
 // router and the opener, all saved through `flow.py config`. No benAI mod is installed here,
 // and no file of one (switches.json, mods-state, helper-desk, chat-inventory, replay-theater,
 // reflect) is read by any tab or command.
@@ -113,41 +113,28 @@ test('limit steps and the opener cycle', () => {
   expect(nextOpener('launcher')).toBe('auto')
 })
 
-test('the Settings tab lists every own module with its default, and a switch hides its tab', async ($, on) => {
+test('the Settings tab has only the switches left: flow steps, meter, limit, router, opener', async ($, on) => {
   const rig = engine(on)
   await onSettings($)
   let ui = await $.ui.mount(PANE())
   expect(await ui.find({ key: 'tab-settings' })).toBeDefined()
   const all = await texts(ui)
-  for (const t of ['Flow steps', 'Progress bar', 'Context meter', 'Shape offer', 'Reflect', 'Replay', 'Chat details', 'Token limit: 150K', 'Model router', 'Opener: auto'])
-    expect(all).toContain(t)
-  // Defaults: shape and reflect off, the rest on (7 modules + router).
-  expect((await ui.findAll({ type: 'Text' })).filter(t => t.text === 'On').length).toBe(6)
-  expect((await ui.findAll({ type: 'Text' })).filter(t => t.text === 'Off').length).toBe(2)
-  expect(await ui.find({ key: 'tab-replay' })).toBeDefined()
+  for (const t of ['Flow steps', 'Context meter', 'Soft limit: 150K', 'Model router', 'Opener: auto']) expect(all).toContain(t)
+  for (const t of ['Progress bar', 'Shape offer', 'Reflect', 'Replay', 'Chat details']) expect(all).not.toContain(t)
+  // Defaults: both band parts and the router on.
+  expect((await ui.findAll({ type: 'Text' })).filter(t => t.text === 'On').length).toBe(3)
+  expect((await ui.findAll({ type: 'Text' })).filter(t => t.text === 'Off').length).toBe(0)
+  expect(await ui.find({ key: 'tab-replay' })).toBeUndefined()
   expect(await ui.find({ key: 'tab-task' })).toBeDefined()
   await ui.unmount()
 
-  let r = await press($, 'set:mod:replay')
-  expect(rig.argv.some(a => a.includes('config') && a.includes('modules.replay') && a.includes('false'))).toBe(true)
-  expect(JSON.parse(rig.files[CONFIG]!).modules.replay).toBe(false)
-  expect(r.all).toContain('Replay is off.')
-  expect(await r.ui.find({ key: 'tab-replay' })).toBeUndefined()
+  const r = await press($, 'set:mod:meter')
+  expect(rig.argv.some(a => a.includes('config') && a.includes('modules.meter') && a.includes('false'))).toBe(true)
+  expect(JSON.parse(rig.files[CONFIG]!).modules.meter).toBe(false)
+  expect(r.all).toContain('Context meter is off.')
   await r.ui.unmount()
 
-  r = await press($, 'set:mod:inventory')
-  expect(r.all).toContain('Chat details is off.')
-  // The Task tab stays (its task and to-do list); only the chat details go.
-  expect(await r.ui.find({ key: 'tab-task' })).toBeDefined()
-  expect(await r.ui.find({ key: 'tab-settings' })).toBeDefined()
-  await r.ui.unmount()
-
-  r = await press($, 'set:mod:shape')
-  expect(JSON.parse(rig.files[CONFIG]!).modules.shape).toBe(true)
-  expect(r.all).toContain('Shape offer is on.')
-  await r.ui.unmount()
-
-  // /flow chat (the old tab's name) goes to the Task tab, with no chat details while they are off.
+  // /flow chat (the old tab's name) goes to the Task tab: the job tree and the to-do list.
   await $.command.run({ command: 'flow', args: 'chat' } as never)
   ui = await $.ui.mount(PANE())
   const task = await texts(ui)
@@ -156,17 +143,17 @@ test('the Settings tab lists every own module with its default, and a switch hid
   await ui.unmount()
 })
 
-test('token limit, router and opener are saved with flow config; a refused save says so', async ($, on) => {
-  const rig = engine(on, { [CONFIG]: JSON.stringify({ token_limit: 250, router: true, opener: 'tmux' }) })
+test('soft limit, router and opener are saved with flow config; a refused save says so', async ($, on) => {
+  const rig = engine(on, { [CONFIG]: JSON.stringify({ soft_limit: 250, router: true, opener: 'iterm' }) })
   await onSettings($)
   let r = await press($, 'set:limit-up')
-  expect(JSON.parse(rig.files[CONFIG]!).token_limit).toBe(300)
-  expect(r.all).toContain('Token limit: 300K')
+  expect(JSON.parse(rig.files[CONFIG]!).soft_limit).toBe(300)
+  expect(r.all).toContain('Soft limit: 300K')
   await r.ui.unmount()
   r = await press($, 'set:limit-down')
   await r.ui.unmount()
   r = await press($, 'set:limit-down')
-  expect(JSON.parse(rig.files[CONFIG]!).token_limit).toBe(200)
+  expect(JSON.parse(rig.files[CONFIG]!).soft_limit).toBe(200)
   await r.ui.unmount()
   r = await press($, 'set:router')
   expect(JSON.parse(rig.files[CONFIG]!).router).toBe(false)
@@ -188,30 +175,27 @@ test('token limit, router and opener are saved with flow config; a refused save 
 test('a change made in another chat is read after the next main turn', async ($, on) => {
   const rig = engine(on)
   await onSettings($)
-  rig.files[CONFIG] = JSON.stringify({ modules: { replay: false } })
+  rig.files[CONFIG] = JSON.stringify({ modules: { flow: false } })
   await ($.turn.complete as unknown as (i: unknown) => Promise<unknown>)({ reason: 'answer', answer: '', durationMs: 1, isAborted: false, turnId: 't1' })
   const ui = await $.ui.mount(PANE())
-  expect(await ui.find({ key: 'tab-replay' })).toBeUndefined()
+  expect((await ui.findAll({ type: 'Text' })).filter(t => t.text === 'Off').length).toBe(1)
   await ui.unmount()
 })
 
 test('every ported view runs with no benAI mod: no benAI file is read or run', async ($, on) => {
-  const rig = engine(on, { [CONFIG]: JSON.stringify({ modules: { reflect: true, shape: true } }) })
+  const rig = engine(on)
   await $.session.start({ cwd: '/home/u/proj', surface: 'terminal', isInteractive: true })
   const call = $.tool.call as unknown as (i: Record<string, unknown>) => Promise<unknown>
   await call({ tool: 'TodoWrite', tool_use_id: 't1', todos: [{ content: 'Do it', status: 'in_progress', activeForm: 'd' }] })
   await call({ tool: 'Edit', tool_use_id: 'e1', file_path: '/home/u/proj/a.ts', old_string: 'a', new_string: 'b' })
   await call({ tool: 'mcp__notion__notion-search', tool_use_id: 'n1', query: 'x' })
   await ($.turn.complete as unknown as (i: unknown) => Promise<unknown>)({ reason: 'answer', answer: '', durationMs: 1, isAborted: false, turnId: 't1' })
-  for (const tab of ['task', 'jobs', 'replay', 'settings']) {
+  for (const tab of ['task', 'jobs', 'settings']) {
     await $.command.run({ command: 'flow', args: tab } as never)
     const ui = await $.ui.mount(PANE())
     expect((await texts(ui)).length).toBeGreaterThan(0)
     await ui.unmount()
   }
-  await $.command.run({ command: 'replay', args: '' } as never)
-  await $.command.run({ command: 'reflect', args: '' } as never)
-  await $.command.run({ command: 'shape', args: '' } as never)
   await $.command.run({ command: 'flow', args: '' } as never)
   const band = await $.ui.mount({ plugin: 'session-flow', component: 'AbovePrompt', surface: 'terminal', props: { isWorking: false, hasSurvey: false, columns: 80 } } as never)
   await band.unmount()

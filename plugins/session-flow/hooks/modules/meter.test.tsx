@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 // The context meter (modules/meter.tsx): one line, a Hand off button at the limit or for a big cold
-// chat, a manual keep warm. No cache-clock or handoff mod is loaded: flow.py supplies the numbers.
+// chat, no keep warm. No cache-clock or handoff mod is loaded: flow.py supplies the numbers.
 
 type On = Parameters<NonNullable<Parameters<typeof test>[2]>>[1]
 
@@ -16,7 +16,6 @@ const METER = (o: Partial<M> = {}): M => ({ tokens: 142_000, when: NOW - 22 * 60
 function rig(on: On, m: M, files: Record<string, string> = {}) {
   const run: string[][] = []
   const toasts: string[] = []
-  const forks: string[] = []
   on('session.id', () => ({ value: SID }))
   on('session.cwd', () => ({ value: '/home/u/proj' }))
   on('env.get', (_, e) => ({ value: e.name === 'HOME' ? '/home/u' : undefined }))
@@ -32,10 +31,6 @@ function rig(on: On, m: M, files: Record<string, string> = {}) {
   })
   on('command.run', () => ({ text: 'not ours' }) as never)
   on('command.register', () => ({ value: { command: 'x' } }))
-  on('model.fork', (_, e) => {
-    forks.push((e as { prompt: string }).prompt)
-    return { value: { isAnswered: true, text: 'ok', usage: { cache_read_input_tokens: 142_000, cache_creation_input_tokens: 10 } } } as never
-  })
   on('ui.toast', (_, e) => {
     toasts.push(String((e as { text?: string }).text))
     return { value: undefined }
@@ -45,7 +40,7 @@ function rig(on: On, m: M, files: Record<string, string> = {}) {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', () => ({ result: 'ok' }) as never)
   const clock = mock.clock(on, { now: NOW })
-  return { run, toasts, forks, clock }
+  return { run, toasts, clock }
 }
 
 const BAND = (isWorking = false) =>
@@ -105,20 +100,5 @@ test('modules.meter false hides it', async ($, on) => {
   const v = await $.ui.mount(BAND())
   expect(await texts(v)).not.toContain('142K')
   expect(await v.find({ key: 'meter-handoff' })).toBeUndefined()
-  await v.unmount()
-})
-
-test('/keepwarm is manual: nothing is pinged until it is on, then one ping before the cache is cold, cost on the band', async ($, on) => {
-  const r = rig(on, METER({ when: NOW - 3590_000, ttl: 3600 }))
-  await start($)
-  await r.clock.advance(5000)
-  expect(r.forks).toEqual([])
-  const out = await ($.command as any).run({ command: 'keepwarm', name: 'keepwarm', args: '' })
-  expect(JSON.stringify(out)).toContain('Keep warm is on')
-  await r.clock.advance(2000)
-  expect(r.forks.length).toBe(1)
-  const v = await $.ui.mount(BAND())
-  expect(await texts(v)).toContain('Keeping warm')
-  expect(await texts(v)).toContain('5-10% price')
   await v.unmount()
 })

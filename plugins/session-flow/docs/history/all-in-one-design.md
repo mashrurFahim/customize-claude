@@ -3,6 +3,8 @@
 Job B2 (`feat[B2]`), subtask 1. Written 2026-12-04 against session-flow 1.4.0 and Claude Code 2.1.336.
 Goal: one standalone plugin that replaces 8 benAI mods, suggests a model and effort per task, and uses at least 50% fewer tokens than 1.4.0 on the same job.
 
+> **Since the lighter redesign (B6, after 1.19.0)** the progress bar and `plan` tool, the chat details, Shape, Reflect, Replay and Keep warm described below were cut; the band is the flow step and the context meter, and the pane is Task, All jobs and Settings. The sections below are the history of how they were built. See CHANGELOG.md.
+
 ---
 
 ## 1. Audit of the 8 benAI mods
@@ -237,7 +239,7 @@ Built as designed in 3b, with these decisions:
 - **Passed on**: `open_session` uses the pick, else the suggestion, for start and relay (`MODEL <note>: … (picked|suggested)`), through `claude --model --effort` (terminal), the manual step's command and "Pick … in the model menu" line, `flow start`'s STEP JSON and `open-step`'s manual command. Model roll-up chats keep `rollup_model`/`rollup_effort`.
 - **UI**: band start steps show `Model: Sonnet 5.5 · low (suggested)` with Opus / Sonnet / Haiku / Effort buttons (`flow model … --json`, then the step updates); the desktop Start toast names the model to pick. The pane's action box shows the model line and the same buttons on any note not done, plus **Suggested** after a pick. `tree --json` has a `model` object per note.
 - **Setting**: `router` (default true; install question "Model router"). Off: no suggestions; only picks pass a flag.
-- **Desktop app**: `claude://code/new?folder=&q=` has no known model parameter, and whether a first message can carry `/model` is **not confirmed** (no desktop test from the terminal, by rule). The user picks in the model menu, as the band says.
+- **Desktop app**: `claude://code/new?folder=&q=` has no known model parameter, and whether a first message can carry `/model` is **not confirmed** (no desktop test from the terminal, by rule). The user picks in the model menu, as the band says. **1.19.0**: confirmed in the app that the link reads only folder, q/prompt and source; the first message now carries a `Model:` line and the chat switches itself with the app's `set_session_model` / `set_session_effort` on "self" (applies from its next request).
 
 Saving: not measured here (needs real runs); subtask 6's bench measures it. In B1, 3–4 of 7 subtasks would have been suggested Sonnet or Haiku.
 

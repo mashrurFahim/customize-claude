@@ -9,22 +9,19 @@ import { ACCENT, PICK_MODELS, copy, flow, modelLabel, nextEffort, pickText, shar
 import type { SlotEvent, SlotUi } from '../band/slots'
 
 // The 'flow step' slot of the band (module: flow). flow.py leaves a step it could not do by itself in
-// <config dir>/session-flow/pending/<this session id>.json: start the next session,
-// wake the parent, or delete this finished chat. The band turns each into a button.
-// - A sidebar step (desktop app only): a plugin can't nest chats, so for a child chat
-//   flow.py leaves the one manual step ("In the sidebar, nest this chat under ...") and the
-//   band shows it with Copy name and Done. A job's own root chat gets no sidebar step.
-//   The band never writes the desktop app's own storage.
-// - A wake is tried at once through $.session.send; the button is there if that fails.
-// - In a terminal, Start and Wake run `flow.py open-step <id>`, so the openers (iTerm2,
-//   Terminal.app, tmux, print) live in flow.py alone.
+// <config dir>/session-flow/pending/<this session id>.json: start the next session, or
+// delete this finished chat. The band turns each into a button. (A parent is never woken:
+// flow.py rolls its subtasks up by itself.) The band never writes the desktop app's own storage.
+// - In a terminal, Start runs `flow.py open-step <id>`, so the openers (iTerm2, print) live
+//   in flow.py alone.
 // - In the desktop app, Start opens claude://code/new?folder=&q= (a new chat, first
 //   message filled in).
 // - Model picker: a start step shows the model and effort the next chat starts with (the
 //   router's suggestion, or the user's pick) with Opus / Sonnet / Haiku and an effort cycle.
 //   A press runs `flow.py model <note> ...`, which stores the pick in the note; the opener
 //   then passes --model/--effort. The desktop app's new-chat link can't carry a model, so
-//   there the band says which one to pick in the model menu.
+//   there the first message has a "Model: switch this chat to ..." line and the new chat
+//   switches itself (SKILL.md step 1).
 // - Copy uses the engine's clipboard ($.ui.copy), which works on any platform.
 // At session start the plugin's install answers (userConfig) go into config.json
 // through `flow.py apply-userconfig`, which keeps hand edits.
@@ -34,7 +31,6 @@ const steps = atom({ plugin: 'session-flow', key: 'steps' } as const, [] as Flow
 const POLL_MS = 2000
 
 let lastRaw = ''
-const tried = new Set<string>()
 
 const pendingFile = () => `${shared.ctx.claudeDir}/session-flow/pending/${shared.ctx.sid}.json`
 
@@ -60,17 +56,14 @@ async function load($: EngineInterface) {
   lastRaw = raw
   let list: FlowStep[] = []
   try {
-    list = ((JSON.parse(raw) as { steps?: FlowStep[] }).steps ?? []).filter(s => s && s.id && s.kind)
+    // Only the kinds this version makes: older files may hold wake or sidebar steps.
+    list = ((JSON.parse(raw) as { steps?: FlowStep[] }).steps ?? []).filter(
+      s => s && s.id && (s.kind === 'start' || s.kind === 'delete'),
+    )
   } catch {
     return
   }
   await update($, steps, () => list)
-  for (const s of list) {
-    if (s.kind === 'wake' && !s.done && !tried.has(s.id)) {
-      tried.add(s.id)
-      void wake($, s, true).catch(() => undefined)
-    }
-  }
 }
 
 // Read the file again before writing, so a step flow.py just added is never lost.
@@ -108,7 +101,7 @@ async function start($: EngineInterface, s: FlowStep) {
     if (await openUrl($, url)) {
       await patch($, s.id, { done: true, status: 'opened' })
       const pick = pickText(s.model, s.effort)
-      $.ui.toast(`New chat for ${s.title} is open with its first message filled in.${pick ? ` Pick ${pick} in its model menu, then press Return.` : ' Press Return there.'}`)
+      $.ui.toast(`New chat for ${s.title} is open with its first message filled in.${pick ? ` Press Return there: it switches itself to ${pick} first (approve it if the app asks).` : ' Press Return there.'}`)
       return
     }
     const copied = await copy($, s.prompt)
@@ -129,47 +122,14 @@ async function start($: EngineInterface, s: FlowStep) {
   await patch($, s.id, { status: `${why}${copied ? ' (First message copied.)' : ''}` })
 }
 
-async function wake($: EngineInterface, s: FlowStep, auto: boolean) {
-  if (!s.session || !s.prompt) {
-    await patch($, s.id, { status: 'No parent session is recorded: open the parent chat and paste the message.' })
-    return
-  }
-  const r = await $.session
-    .send({ to: { sessionId: s.session }, text: s.prompt })
-    .catch(err => ({ isDelivered: false as const, reason: String(err) }))
-  if (r.isDelivered) {
-    await patch($, s.id, { done: true, status: 'woken' })
-    $.ui.toast(`Woke ${s.title}: it rolls up its subtasks now.`)
-    return
-  }
-  // In a terminal, a pressed Wake also tries flow.py (type into its tab, or resume it).
-  if (!auto && shared.surface === 'terminal') {
-    const f = await flow($, ['open-step', s.id, '--session', shared.ctx.sid])
-    if (f.exitCode === 0) {
-      lastRaw = ''
-      await load($).catch(() => undefined)
-      $.ui.toast(lastLines(f.stdout, 1) || `Woke ${s.title}.`)
-      return
-    }
-  }
-  const copied = await copy($, s.prompt)
-  await patch($, s.id, {
-    status: `${auto ? 'Could not wake it by itself' : 'Still could not reach it'} (${r.reason}).${copied ? ' The message is copied: open that chat and paste it.' : ''}`,
-  })
-}
-
 /** The flow step's lines for the band, or null with nothing open. */
 function renderSteps($: EngineInterface, ui: SlotUi, open: FlowStep[]) {
   const { Box, Text, Button } = ui
   const rows = open.map(s => {
-      const text =
+    const text =
       s.kind === 'start'
         ? `Next step ready: ${s.title}`
-        : s.kind === 'wake'
-          ? `All subtasks done. Wake the parent: ${s.title}`
-          : s.kind === 'sidebar'
-            ? `Sidebar: ${s.text ?? ''}`
-            : 'This step is finished and its result is saved in its note. You can delete this chat now.'
+        : 'This step is finished and its result is saved in its note. You can delete this chat now.'
     return (
       <Box key={s.id} flexDirection="column">
         <Box flexDirection="row" alignItems="center" justifyContent="space-between" gap={1}>
@@ -181,19 +141,7 @@ function renderSteps($: EngineInterface, ui: SlotUi, open: FlowStep[]) {
             {s.kind === 'start' ? (
               <Button key={`${s.id}-go`} label="Start next session" variant="primary" onPress={() => start($, s)} />
             ) : null}
-            {s.kind === 'wake' ? (
-              <Button key={`${s.id}-go`} label="Wake parent" variant="primary" onPress={() => wake($, s, false)} />
-            ) : null}
-            {s.kind === 'sidebar' && s.name ? (
-              <Button
-                key={`${s.id}-name`}
-                label="Copy name"
-                onPress={async () => {
-                  $.ui.toast((await copy($, s.name ?? '')) ? `Copied "${s.name}".` : 'Copy failed.')
-                }}
-              />
-            ) : null}
-            {s.kind !== 'delete' && s.kind !== 'sidebar' && s.prompt ? (
+            {s.kind !== 'delete' && s.prompt ? (
               <Button
                 key={`${s.id}-copy`}
                 label="Copy message"
@@ -204,7 +152,7 @@ function renderSteps($: EngineInterface, ui: SlotUi, open: FlowStep[]) {
             ) : null}
             <Button
               key={`${s.id}-close`}
-              label={s.kind === 'delete' || s.kind === 'sidebar' ? 'Done' : 'Dismiss'}
+              label={s.kind === 'delete' ? 'Done' : 'Dismiss'}
               role="dismiss"
               onPress={() => patch($, s.id, { done: true })}
             />
@@ -247,9 +195,9 @@ function renderSteps($: EngineInterface, ui: SlotUi, open: FlowStep[]) {
 }
 
 /** The flow step's slot in the band (first): the open steps, or null. */
-export async function slot($: EngineInterface, e: SlotEvent, ui: SlotUi) {
+export async function slot($: EngineInterface, _e: SlotEvent, ui: SlotUi) {
   if (!moduleOn('flow')) return null // modules.flow off: flow.py still prints each step in the chat
-  const open = (await read($, steps)).filter(s => !s.done && (s.kind !== 'sidebar' || e.surface !== 'terminal'))
+  const open = (await read($, steps)).filter(s => !s.done)
   return open.length ? renderSteps($, ui, open) : null
 }
 

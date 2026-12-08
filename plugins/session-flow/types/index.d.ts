@@ -1,11 +1,9 @@
 export type FlowStep = {
   id: string
-  kind: 'start' | 'wake' | 'delete' | 'sidebar'
+  kind: 'start' | 'delete'
   title: string
-  /** sidebar: the parent chat name, for Copy name. */
+  /** start: the new chat's name (feat[A1.2]: ...). */
   name?: string
-  /** sidebar: the one manual sidebar step, in words. */
-  text?: string
   folder?: string
   prompt?: string
   session?: string
@@ -68,38 +66,6 @@ export type FlowProject = { name: string; path: string; jobs: FlowNode[] }
 /** The whole `flow.py tree --json` answer. */
 export type FlowTree = { generatedAt: string; projects: FlowProject[] }
 
-
-/** One connector call in the Task tab's chat details. */
-export type CallRow = { tool: string; summary: string; cli: boolean; at: number }
-/** One connector (an MCP server or a CLI in Bash): its calls, newest last; seq orders the rows. */
-export type ConnectorRow = { key: string; name: string; count: number; seq: number; cli: boolean; mcp: boolean; calls: CallRow[] }
-/** A context file: auto = loaded at start (CLAUDE.md, memory), else read by a tool. */
-export type FileRow = { path: string; auto: boolean; seq: number }
-/** A skill: uses counted, always = loaded with the chat. */
-export type SkillRow = { name: string; count: number; seq: number; always: boolean }
-export type ChatInventory = { connectors: ConnectorRow[]; files: FileRow[]; skills: SkillRow[] }
-/** One line of a Replay diff: + added, - removed, ' ' context, ~ a gap. */
-export type ReplayLine = { op: '+' | '-' | ' ' | '~'; t: string }
-/** One Replay step: one Edit, Write, or one edit of a MultiEdit. */
-export type ReplayStep = { tool: string; file: string; diff: ReplayLine[]; note: string }
-/** One subagent of this chat, as the Helpers section draws it. */
-export type HelperRow = {
-  id: string
-  description: string
-  type: string
-  model: string
-  effort: string
-  phase: 'working' | 'done' | 'failed'
-  /** The last step, in words ("Reading pane.tsx"). */
-  live: string
-  count: number
-  tokens: number
-  turnTokens: number
-  hasUsage: boolean
-  startedAt: number
-  endedAt: number
-}
-
 declare module 'claude-code' {
   interface PluginState {
     'session-flow': {
@@ -113,31 +79,14 @@ declare module 'claude-code' {
       said: string
       /** True while sections removed from the pane are listed again (to show them back). */
       hiddenOpen: boolean
-      /** The progress bar: what it draws now (the plan or the subtasks); null: nothing. */
-      progress: { title: string; steps: { text: string; status: 'pending' | 'in_progress' | 'completed' }[]; shown: boolean } | null
-      /** The progress bar's shimmer frame counter. */
-      shimmer: number
-      /** The pane's To-do section: the whole plan, kept after the bar goes. */
-      todo: { title: string; steps: { text: string; status: 'pending' | 'in_progress' | 'completed' }[] } | null
-      /** The pane's tab ('jobs', 'chat', 'replay'; later 'settings'). */
+      /** The Task tab's to-do list: the main chat's TodoWrite / TaskCreate / TaskUpdate steps. */
+      todo: { text: string; status: 'pending' | 'in_progress' | 'completed'; id?: string }[]
+      /** The to-do list is folded. */
+      todoFolded: boolean
+      /** The pane's tab ('task', 'jobs', 'settings'). */
       tab: string
       /** Hide was pressed: no auto-open in this chat until /flow. */
       paneHidden: boolean
-      /** Task tab chat details: connectors, context files, skills. */
-      inv: ChatInventory
-      helpers: HelperRow[]
-      /** /cost dollars of this chat; null where the host keeps no cost ledger. */
-      cost: number | null
-      /** Folded section ids of the Task tab (chat details start folded; 'todo' when the to-do list is folded). */
-      folded: string[]
-      /** The first context file row shown (10-row window). */
-      fileTop: number
-      /** The connector whose calls are listed ('' for none). */
-      openConn: string
-      /** Replay: the last turn with edits, and the step shown. */
-      replay: { steps: ReplayStep[]; at: number }
-      /** Replay: the band's offer shows (set after a turn with edits). */
-      replayOffer: boolean
     }
   }
 }

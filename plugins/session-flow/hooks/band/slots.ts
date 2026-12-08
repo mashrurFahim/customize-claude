@@ -4,7 +4,7 @@ import type { EngineInterface } from 'claude-code'
 // line (or lines) or null; band.tsx calls them in this order and stacks the ones that
 // answered. The engine follows `$` only into functions declared or imported by name, so the
 // order is written out in band.tsx rather than collected at run time.
-//   1 flow step · 2 progress · 3 context meter · 4 offers (reflect, shape, replay)
+//   1 flow step · 2 context meter
 
 export type SlotEvent = { surface: string; props: Record<string, unknown> }
 /** The resolved UI elements (Box, Text, Button, and Svg on the desktop). */

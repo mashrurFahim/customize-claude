@@ -56,12 +56,25 @@ export async function runFlow($: EngineInterface, ctx: FlowCtx, args: string[], 
   return { exitCode: r.exitCode ?? 1, stdout: String(r.stdout ?? ''), stderr: String(r.stderr ?? '') }
 }
 
-/** Opens a URL or file with the system's default handler. */
+/** The macOS app this chat runs in (its bundle id), when it is a Claude desktop app. Two copies
+ *  of the app (e.g. a personal and a work one) both claim claude://, and a plain `open` sends
+ *  the link to the default one, so links go to this app by its id. */
+async function hostApp($: EngineInterface) {
+  const id = val(await $.env.get('__CFBundleIdentifier').catch(() => undefined))
+  return /^com\.anthropic\./.test(id) ? id : ''
+}
+
+/** Opens a URL or file with the system's default handler; a claude:// link on macOS opens in
+ *  the desktop app this chat runs in. */
 export async function openUrl($: EngineInterface, url: string) {
   const os = await osKind($)
+  const run = async (cmd: string[]) => ((await $.process.run(cmd, { timeoutMs: 10_000 }).catch(() => ({ exitCode: 1 }))).exitCode ?? 1) === 0
+  if (os === 'mac' && url.startsWith('claude://')) {
+    const app = await hostApp($)
+    if (app && (await run(['open', '-b', app, url]))) return true
+  }
   const cmd = os === 'windows' ? ['cmd', '/c', 'start', '""', url] : os === 'linux' ? ['xdg-open', url] : ['open', url]
-  const r = await $.process.run(cmd, { timeoutMs: 10_000 }).catch(() => ({ exitCode: 1 }))
-  return r.exitCode === 0
+  return run(cmd)
 }
 
 /** The clipboard of the engine, which works on any platform. */

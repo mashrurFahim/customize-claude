@@ -1,6 +1,6 @@
 {
   "name": "session-flow",
-  "version": "1.18.0",
+  "version": "2.0.0",
   "description": "One job per chat, with notes that roll up: split work into subtasks that run one at a time in fresh sessions, hand off at the token limit, and a band above the prompt for any step it can't do by itself",
   "author": {
     "name": "mashrurFahim"
@@ -30,12 +30,10 @@
     "opener": {
       "type": "string",
       "title": "Terminal opener",
-      "description": "How new sessions open in the terminal: auto picks tmux, iTerm2 or Terminal.app, else prints the command",
+      "description": "How new sessions open from a terminal chat: auto picks iTerm2 on a Mac that has it, else prints the step to do by hand",
       "options": [
         "auto",
         "iterm",
-        "terminal",
-        "tmux",
         "print"
       ],
       "default": "auto"
@@ -46,16 +44,22 @@
       "description": "Days a retired chat stays in the trash before it is deleted",
       "default": 7
     },
-    "token_limit": {
+    "soft_limit": {
       "type": "number",
-      "title": "Token limit (thousands)",
-      "description": "Context size, in thousands of tokens, at which a session hands off to a fresh one: 150 means 150K",
+      "title": "Soft limit (thousands)",
+      "description": "Context size, in thousands of tokens, at which a session finishes its current step and then hands off to a fresh one: 150 means 150K",
       "default": 150
+    },
+    "hard_limit": {
+      "type": "number",
+      "title": "Hard limit (thousands)",
+      "description": "Context size, in thousands of tokens, at which a session hands off at once, even mid-step: 200 means 200K",
+      "default": 200
     },
     "cold_handoff": {
       "type": "number",
       "title": "Cold-chat handoff (thousands)",
-      "description": "A chat at least this big whose prompt cache has gone cold gets a handoff offer before the next message re-writes it: 100 means 100K, 0 turns it off",
+      "description": "A chat at least this big whose prompt cache has gone cold gets a Hand off button in the context meter: 100 means 100K, 0 turns it off",
       "default": 100
     },
     "router": {
@@ -67,7 +71,7 @@
     "tree_pane": {
       "type": "string",
       "title": "Job tree pane",
-      "description": "The Session flow pane (/flow): auto opens it on the Jobs tab when the chat is part of a job, manual only with /flow, off never (and no job tree; the This chat tab still works)",
+      "description": "The Session flow pane (/flow): auto opens it on the Task tab when the chat is part of a job, manual only with /flow, off never (and no job tree; the Task tab still shows this chat's to-do list)",
       "options": [
         "auto",
         "manual",
