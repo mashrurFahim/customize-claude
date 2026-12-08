@@ -9,7 +9,6 @@ export { ACCENT, INFO, GOOD, BAD, ON_COLOR } from '../core/palette'
 export const TABS = [
   { id: 'task', label: 'Task', short: 'Task', ready: true },
   { id: 'jobs', label: 'All jobs', short: 'Jobs', ready: true },
-  { id: 'replay', label: 'Replay', short: 'Replay', ready: true },
   { id: 'settings', label: 'Settings', short: 'Set', ready: true },
 ] as const
 export type TabId = (typeof TABS)[number]['id']

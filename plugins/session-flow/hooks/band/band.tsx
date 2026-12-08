@@ -3,10 +3,6 @@ import type { Register } from 'claude-code'
 import { shared } from '../core/state'
 import { slot as flowSlot } from '../modules/flow'
 import { slot as meterSlot } from '../modules/meter'
-import { slot as progressSlot } from '../modules/progress'
-import { slot as reflectSlot } from '../modules/reflect'
-import { slot as replaySlot } from '../modules/replay'
-import { slot as shapeSlot } from '../modules/shape'
 import { drawn } from './slots'
 
 // One AbovePrompt renderer for the whole plugin. Each module has a slot (modules/*.tsx
@@ -20,11 +16,7 @@ export const installBand = (on: Parameters<Register>[0]) => {
     const { Box } = ui
     const slots = drawn([
       ['flow', await flowSlot($, e, ui).catch(() => null)],
-      ['progress', await progressSlot($, e, ui).catch(() => null)],
       ['meter', await meterSlot($, e, ui).catch(() => null)],
-      ['reflect', await reflectSlot($, e, ui).catch(() => null)],
-      ['shape', await shapeSlot($, e, ui).catch(() => null)],
-      ['replay', await replaySlot($, e, ui).catch(() => null)],
     ])
     if (!slots.length) return next(e)
     const rest = await next(e)

@@ -12,7 +12,8 @@ import { ACCENT, BAD, GOOD, INFO, PANE, TITLE, arr, clip, num, obj, plural, str,
 // session-flow job of the project this chat is in, its subtasks nested, each with a verdict.
 // Task (drawJobs with `task`): only the job this chat belongs to (for a subtask chat, the job it
 // is under): the job's name and status, its subtasks, and this chat's to-do list under this
-// chat's row; then the chat details. Rows act the same in both tabs. flow.py works everything out (`flow.py tree --json --cwd
+// chat's row (pane/todo.tsx). A chat that is not part of a job sees the whole tree there, so the job
+// tree is the pane's main view. Rows act the same in both tabs. flow.py works everything out (`flow.py tree --json --cwd
 // <chat folder>`); the pane only draws it and acts on the selected row:
 // - Go to chat: in a terminal `flow.py goto` brings the chat's tab to the front or resumes
 //   it in a new tab; in the desktop app `flow.py goto --desktop` finds the app's own id for
@@ -285,7 +286,7 @@ async function startChat($: EngineInterface) {
     const url = `claude://code/new?folder=${encodeURIComponent(folder)}&q=${encodeURIComponent(prompt)}`
     if (await openUrl($, url)) {
       const pick = pickText(str(step.model), str(step.effort))
-      await say($, `A new chat is open with its first message filled in.${pick ? ` Pick ${pick} in its model menu, then press Return.` : ' Press Return there.'}`)
+      await say($, `A new chat is open with its first message filled in.${pick ? ` Press Return there: it switches itself to ${pick} first (approve it if the app asks).` : ' Press Return there.'}`)
       return
     }
     const copied = await copy($, prompt, surface)
@@ -433,9 +434,8 @@ export const registerJobs = (on: Parameters<Register>[0]) => {
   })
 }
 
-/** What the Task tab adds to the tree: this chat's to-do rows (given the tree guide to their
- *  left) and the chat details drawn below the job. */
-export type TaskParts = { todo: (guide: string) => unknown[]; details: unknown }
+/** What the Task tab adds to the tree: this chat's to-do rows, given the tree guide to their left. */
+export type TaskParts = { todo: (guide: string) => unknown[] }
 
 /** True when this chat is, or was, one of the note's chats. */
 const owns = (n: FlowNode, me: string) => !!me && n.sessions.some(s => s.id === me)
@@ -453,7 +453,6 @@ export async function drawJobs($: EngineInterface, e: SlotEvent, ui: SlotUi, wid
       return (
         <Box flexDirection="column" width={width}>
           {task.todo('') as never}
-          {task.details as never}
         </Box>
       )
     if (mode === 'off') return <Text dimColor wrap="truncate-end">The job tree is off (session-flow setting "Job tree pane").</Text>
@@ -583,6 +582,8 @@ export async function drawJobs($: EngineInterface, e: SlotEvent, ui: SlotUi, wid
       top(n, '')
     }
 
+    // A Task tab with no job of its own draws the whole tree under its note.
+    let wholeTree = false
     if (task) {
       const root = jobOf(tree, me)
       const look = root ? LOOK[root.verdict] : undefined
@@ -647,15 +648,19 @@ export async function drawJobs($: EngineInterface, e: SlotEvent, ui: SlotUi, wid
         root.children.forEach((c, i) => taskChild(c, '  ', i === root.children.length - 1, true))
       } else {
         rows.push(
-          ...wrapLines(tree === null ? 'Reading jobs…' : 'This chat is not part of a session-flow job.', inner).map((line, j) => (
+          ...wrapLines(tree === null ? 'Reading jobs…' : 'This chat is not part of a session-flow job. All jobs of the project:', inner).map((line, j) => (
             <Text key={`tn${j}`} dimColor>{line}</Text>
           )),
         )
         rows.push(...task.todo(''))
+        if (tree) {
+          rows.push(<Box key="tn-gap" height={1} flexShrink={0} />)
+          wholeTree = true
+        }
       }
     }
 
-    for (const p of task ? [] : tree?.projects ?? []) {
+    for (const p of task && !wholeTree ? [] : tree?.projects ?? []) {
       if (!p.jobs.length) continue
       rows.push(<Text key={`p:${p.path}`} dimColor wrap="truncate-end">{`${p.name} ${'─'.repeat(Math.max(2, inner - p.name.length - 1))}`}</Text>)
       const shown = p.jobs.filter(j => !j.hidden)
@@ -757,7 +762,6 @@ export async function drawJobs($: EngineInterface, e: SlotEvent, ui: SlotUi, wid
       return (
         <Box flexDirection="column" width={width}>
           {rows as never}
-          {task.details ? <Box key="details" marginTop={2} flexDirection="column" width={width}>{task.details as never}</Box> : null}
         </Box>
       )
     return (

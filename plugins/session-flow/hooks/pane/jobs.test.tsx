@@ -221,12 +221,12 @@ test('in the desktop app, Start chat opens a claude:// new-chat link', async ($,
   await ui.unmount()
 })
 
-test('with the pane set to off, only the progress bar asks flow.py for the tree (once, at start)', { options: { tree_pane: 'off' } }, async ($, on) => {
+test('with the pane set to off, nothing asks flow.py for the tree', { options: { tree_pane: 'off' } }, async ($, on) => {
   const runs: string[][] = []
   engine(on, runs)
   await $.session.start({ cwd: '/home/u/proj', surface: 'terminal', isInteractive: true })
-  // The pane never reads (no pane timer, no forced read); the one read is the progress bar's subtasks fallback.
-  expect(runs.filter(r => r.includes('tree')).length).toBeLessThanOrEqual(1)
+  // The pane never reads (no pane timer, no forced read), and no other module reads the tree.
+  expect(runs.filter(r => r.includes('tree')).length).toBe(0)
 })
 
 test('a feature gets a coded, dated section with its mother session; rows show prefix and task code', async ($, on) => {
@@ -458,7 +458,7 @@ test('a subtask chat shows the job it is under, with its to-do list under its ow
   const done = (await ui.findAll({ type: 'Text' })).find(t => t.text === 'Read the code') as { props?: Record<string, unknown> } | undefined
   expect(done?.props?.strikethrough).toBe(true)
   // The to-do header folds it.
-  await ui.press({ key: 'sec-todo' })
+  await ui.press({ key: 'todo-fold' })
   await ui.unmount()
   ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   all = await texts(ui)
@@ -467,12 +467,15 @@ test('a subtask chat shows the job it is under, with its to-do list under its ow
   await ui.unmount()
 })
 
-test('a chat outside any job says so and still shows its to-do list', async ($, on) => {
+test('a chat outside any job says so, shows its to-do list, then the whole job tree', async ($, on) => {
   const runs: string[][] = []
   engine(on, runs, { me: 'cccccccc-0000-0000-0000-000000000000' })
   await $.session.start({ cwd: '/home/u/proj', surface: 'terminal', isInteractive: true })
   const all = await texts(await $.ui.mount({ ...PANE, surface: 'terminal' }))
   expect(all).toContain('not part of a session-flow job')
   expect(all).toContain('To-do')
-  expect(all).not.toContain('The job')
+  // The job tree is the main view: every job of the project, as on the All jobs tab.
+  expect(all).toContain('feat[A1]: The job')
+  expect(all).toContain('fix[A2]: Login timeout')
+  expect(all.indexOf('To-do')).toBeLessThan(all.indexOf('Login timeout'))
 })

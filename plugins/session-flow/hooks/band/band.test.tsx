@@ -1,11 +1,11 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-// The one band: the flow step first, the progress bar under it; a survey hides both.
+// The one band: the flow step first, the context meter under it; a survey hides both.
 
 const SID = 'sess-band-1'
 const PENDING = `/home/u/.claude/session-flow/pending/${SID}.json`
 const STEP = {
-  steps: [{ kind: 'sidebar', title: '1 Toggle', name: 'feat[A1]: Dark mode', text: 'Nest this chat.', id: 'sb-1', at: 'x' }],
+  steps: [{ kind: 'start', title: 'A1.1 Toggle', name: 'feat[A1.1]: Toggle', folder: '/home/u/proj', prompt: 'Run the session-flow skill.', id: 'start-1', at: 'x' }],
 }
 const ok = { value: { exitCode: 0, stdout: 'Python 3.12.0', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
 
@@ -28,34 +28,28 @@ function engine(on: Parameters<Parameters<typeof test>[2] & ((...a: never[]) => 
     return { value: undefined }
   })
   on('process.hookEnv', () => ({ value: {} }))
-  on('process.run', () => ok)
+  on('process.run', (_: unknown, e: { argv: string[] }) =>
+    e.argv.includes('meter')
+      ? { value: { ...ok.value, stdout: JSON.stringify({ tokens: 42_000, when: 0, ttl: 300, limit: 150_000, cold: 100_000, note: true, closed: false }) } }
+      : ok,
+  )
   mock.clock(on, { now: 1_000_000 })
   on('ui.log', () => ({ value: undefined }))
   on('ui.toast', () => ({ value: undefined }))
   on('tool.register', () => ({ value: { tool: 'x' } }))
+  on('command.register', () => ({ value: { command: 'x' } }))
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
   on('tool.call', () => ({ result: 'ok' }))
 }
 
-test('the flow step is drawn above the progress bar, in one band', async ($, on) => {
+test('the flow step is drawn above the context meter, in one band', async ($, on) => {
   engine(on)
   await $.session.start({ cwd: '/home/u/proj', surface: 'desktop', isInteractive: true })
-  await ($.tool.call as unknown as (i: unknown) => Promise<unknown>)({
-    tool: 'mcp__session-flow__plan',
-    tool_use_id: 't1',
-    title: 'Job',
-    steps: [
-      { text: 'a', status: 'completed' },
-      { text: 'b', status: 'in_progress' },
-    ],
-  })
   const ui = await $.ui.mount(BAND())
-  const flow = await ui.find({ type: 'Text', text: /Sidebar: Nest this chat/ })
-  const bar = await ui.find({ type: 'Svg' })
-  expect(flow).toBeDefined()
-  expect(bar).toBeDefined()
-  const keys = (await ui.findAll({ type: 'Box' })).map(n => String(n.key)).filter(k => k === 'flow' || k === 'progress')
-  expect(keys).toEqual(['flow', 'progress'])
+  expect(await ui.find({ type: 'Text', text: /Next step ready: A1.1 Toggle/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /42K \/ 150K/ })).toBeDefined()
+  const keys = (await ui.findAll({ type: 'Box' })).map(n => String(n.key)).filter(k => ['flow', 'meter', 'progress', 'shape', 'reflect', 'replay'].includes(k))
+  expect(keys).toEqual(['flow', 'meter'])
   await ui.unmount()
 })
 

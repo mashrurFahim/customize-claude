@@ -128,44 +128,19 @@ test('a manual step from open-step shows its command and copies the message', as
   await again.unmount()
 })
 
-const SIDEBAR = {
+const OLD_KINDS = {
   steps: [
-    {
-      kind: 'sidebar',
-      title: '1 Toggle',
-      name: 'feat[A1]: Dark mode',
-      text: 'In the sidebar, nest this chat under "feat[A1]: Dark mode".',
-      note: '/home/u/proj/.session-flow-note/dark-mode/1-toggle/NOTE.md',
-      id: 'sidebar-abc',
-      at: '2026-12-02 12:00',
-    },
+    { kind: 'sidebar', title: '1 Toggle', text: 'In the sidebar, nest this chat under "feat[A1]: Dark mode".', id: 'sidebar-abc' },
+    { kind: 'wake', title: 'A1 Dark mode', prompt: 'wake', session: 'p', id: 'wake-1' },
   ],
 }
 
-test('in the desktop app, the band shows the sidebar step; Done dismisses it for good', async ($, on) => {
+test('wake and sidebar steps left by an older version are not shown', async ($, on) => {
   const runs: string[][] = []
-  engine(on, runs, 0, SIDEBAR)
+  engine(on, runs, 0, OLD_KINDS)
   await $.session.start({ cwd: '/home/u/proj', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await ui.find({ type: 'Text', text: /Sidebar: In the sidebar, nest this chat under "feat\[A1\]: Dark mode"/ }))?.text).toBeTruthy()
-  await ui.press({ key: 'sidebar-abc-name' })
-  expect(runs.some(r => r[0] === 'COPY')).toBe(true)
-  await ui.press({ key: 'sidebar-abc-close' })
-  expect(runs.some(r => r[0] === 'WRITE' && r[1] === PENDING)).toBe(true)
-  // Only the pending file is written: never the desktop app's own storage.
-  expect(runs.filter(r => r[0] === 'WRITE').every(r => r[1] === PENDING)).toBe(true)
-  await ui.unmount()
-  const again = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await again.find({ type: 'Text', text: /Sidebar:/ })).toBeFalsy()
-  await again.unmount()
-})
-
-test('in a terminal, the sidebar step is not shown', async ($, on) => {
-  const runs: string[][] = []
-  engine(on, runs, 0, SIDEBAR)
-  await $.session.start({ cwd: '/home/u/proj', surface: 'terminal', isInteractive: true })
-  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /Sidebar:/ })).toBeFalsy()
+  expect(await ui.find({ type: 'Text', text: /Sidebar:|Wake the parent/ })).toBeFalsy()
   await ui.unmount()
 })
 
@@ -192,6 +167,6 @@ test('in the desktop app, Start says which model to pick in the new chat', async
   await $.session.start({ cwd: '/home/u/proj', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   await ui.press({ key: 'start-1-go' })
-  expect(runs.filter(r => r[0] === 'TOAST').map(r => r[1]).join(' ')).toContain('Pick Sonnet 5.5 · low in its model menu')
+  expect(runs.filter(r => r[0] === 'TOAST').map(r => r[1]).join(' ')).toContain('it switches itself to Sonnet 5.5 · low first')
   await ui.unmount()
 })

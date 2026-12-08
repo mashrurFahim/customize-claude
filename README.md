@@ -7,7 +7,7 @@ Five [Claude Code](https://code.claude.com/docs) skills that work alone or toget
 | [project-prep](skills/project-prep/README.md) | Creates or tidies a project, asks you a few key questions, writes a spec-based plan for agents, creates a build team (architect, builder, designer, tester), then builds it phase by phase | "help me create a project", "build Phase 1" |
 | [objective-sessions](skills/objective-sessions/README.md) | Only when you ask for parallel sessions. Splits one objective into a main task, sub tasks and hidden unit tasks, then runs each sub task, with its related units as a checklist, in one grouped session (or subagent), in parallel or in order, collecting all its questions for you in one inbox | "break this down and run it as sessions" |
 | [ui-pipeline](skills/ui-pipeline/README.md) | Builds or redesigns an app's interface in one ordered, low-token run, from brief to design system to browser-checked pages | "build me an app", "redesign this UI" |
-| [session-flow](plugins/session-flow/skills/session-flow/README.md) | Runs every job in one fixed order: one session per step, steps one at a time, a parent waits for its subtasks, a handoff at the token limit, finished chats retired, and every result rolled up into one note per job. A plugin, for the terminal and the desktop app | "start a new job", "split this up", "wrap up" |
+| [session-flow](plugins/session-flow/skills/session-flow/README.md) | Runs every job in one fixed order: a note per job, one session at a time, a parent waits for its subtasks, a handoff at the token limit, finished chats retired, and every result rolled up into one note per job. A plugin, for the terminal and the desktop app | "start a new job", "split this up", "wrap up" |
 | [session-closeout](skills/session-closeout/README.md) | Only when you name it (session-flow is the default). A minimal closeout: a handoff note and a session board entry, or only a farewell note for a one-off | "close out this session", "wrap up" |
 
 ## Folder layout
@@ -97,7 +97,7 @@ The skills work with no configuration. (session-flow has its own settings, in `~
   ~/.claude/venvs/playwright/bin/playwright install chromium
   ```
   A missing stage skill is skipped and reported, not fatal.
-- **session-flow** needs `python3` (3.8+). New chats open in iTerm2, Terminal.app or tmux, or as printed commands; in the desktop app, the band's buttons do the steps. macOS fully; Linux and WSL with tmux or printed commands; native Windows untested. See [its README](plugins/session-flow/README.md).
+- **session-flow** needs `python3` (3.8+). New chats open in iTerm2 or as printed commands; in the desktop app, the band's buttons do the steps. macOS fully; Linux and WSL with printed commands; native Windows untested. See [its README](plugins/session-flow/README.md).
 - **project-prep** works best with Claude Code's built-in `code-review` and `security-review` skills, and the `claude-api` skill for Claude API or Managed Agents projects.
 
 ## Docs
@@ -118,7 +118,7 @@ Each skill's Mermaid diagram source sits in its folder as `diagram.mmd`; the ove
 | project-prep | Planning tested end to end on a sample project (interview answered with defaults); build mode tested through objective-sessions |
 | objective-sessions | Sessions mode tested: 3 unit sessions (2 parallel), merges, early questions, NEEDS_INPUT inbox and resume. Subagents mode tested (parallel units, NEEDS_INPUT, resume by agent ID); the Desktop app with a subagents-only folder is still to be checked |
 | ui-pipeline | In use; not re-tested after the setup paths were made generic |
-| session-flow | `test_flow.sh`: 302 checks (order rules, refusals, gist, roll-up, relay and stale handoffs, token hook, settings, every opener, clean env for launched terminals, the lock, doctor incl. the benAI mods warning). `claude plugin test`: 81 checks of the band, its modules and the pane's tabs (Task, All jobs, Replay, Settings). `claude plugin validate`: passes. Fresh-user install (empty config, plugin from the marketplace, `flow doctor`, a full job with FLOW_DRY and with the print opener, a subtask relayed twice) passed. Live runs in iTerm2 and Terminal.app passed. tmux: covered by `test_flow.sh` only (not installed here). Desktop app: tested by hand |
+| session-flow | `test_flow.sh`: 327 checks (order rules, refusals, gist, roll-up, relay and stale handoffs, token hook, settings, both openers, the lock, doctor incl. the benAI mods warning). `claude plugin test`: 44 checks of the band (flow step, context meter) and the pane's tabs (Task, All jobs, Settings). `claude plugin validate`: passes. Fresh-user install (empty config, plugin from the marketplace, `flow doctor`, a full job with FLOW_DRY and with the print opener, a subtask relayed twice) passed. Live runs in iTerm2 and Terminal.app passed. tmux: covered by `test_flow.sh` only (not installed here). Desktop app: tested by hand |
 | session-closeout | In use |
 
 ## Credits

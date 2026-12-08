@@ -1,20 +1,17 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, PluginOptions, Register } from 'claude-code'
 
-import { moduleOn } from '../core/config'
-import { drawReplay, opened as replayOpened, pressReplay, stepCount } from '../modules/replay'
-import { drawDetails, pressChat, startChatTab, todoDrawer } from './chat'
 import { ACCENT, CLOSE, PANE, READY_TABS, TABS, TITLE, pill, rule, tabLayout } from './common'
 import { drawJobs, jobsBash, pressRow, readTree, registerJobs, startJobs } from './jobs'
 import { drawSettings, pressSettings } from './settings'
+import { pressTodo, todoDrawer } from './todo'
 
 // The one pane of the plugin, "Session flow" (/flow; /flow-tree stays as an alias), with tabs:
-//   Task       only the job this chat belongs to: its name and status, its subtasks, and this
-//              chat's to-do list under this chat's row (folds); below, the chat details
-//              (Helpers, Connectors, Context files, Skills, cost; folded) (jobs.tsx, chat.tsx)
+//   Task       the main view: the job this chat belongs to, its name and status, its subtasks, and
+//              this chat's to-do list under this chat's row (folds) (jobs.tsx, todo.tsx); a chat
+//              that is not part of a job sees the whole tree here
 //   All jobs   the project's whole job tree, with each note's model and effort (jobs.tsx)
-//   Replay     the last turn's edits, one diff at a time (modules/replay.tsx; off with modules.replay)
-//   Settings   on/off per module, the token limit, the router and the opener (settings.tsx)
+//   Settings   the band's two switches, the token limit, the router and the opener (settings.tsx)
 // The Task tab opens it by itself in a flow chat (tree_pane auto). Hide (the ✕ at the tab bar's
 // right end; the active tab is a filled pill, a rule parts the bar from the body) closes it and keeps it
 // from opening by itself in this chat until /flow; both the tab and Hide are kept in $.state.
@@ -23,12 +20,12 @@ import { drawSettings, pressSettings } from './settings'
 const tabAtom = atom({ plugin: 'session-flow', key: 'tab' } as const, 'task' as string)
 const hiddenAtom = atom({ plugin: 'session-flow', key: 'paneHidden' } as const, false)
 
-/** The tabs drawn now: the ready ones, minus Replay when its module is off. */
-const shownTabs = (): readonly string[] => READY_TABS.filter(t => t !== 'replay' || moduleOn('replay'))
+/** The tabs drawn now. */
+const shownTabs = (): readonly string[] => READY_TABS
 /** Tabs that draw the job tree, so the tree is read when one is shown. */
 const treeTab = (tab: string) => tab === 'task' || tab === 'jobs'
 
-/** /flow [task|jobs|replay|settings]: show the pane (and clear Hide), on the tab asked for. */
+/** /flow [task|jobs|settings]: show the pane (and clear Hide), on the tab asked for. */
 async function openPane($: EngineInterface, tab?: string) {
   await update($, hiddenAtom, () => false)
   if (tab && shownTabs().includes(tab)) await update($, tabAtom, () => tab)
@@ -51,7 +48,6 @@ async function showTab($: EngineInterface, tab: string) {
 export async function startPane($: EngineInterface, options: PluginOptions) {
   await $.command.register({ name: 'flow', description: 'Show the Session flow pane: this chat\'s task and to-do, and all jobs of the project' })
   await $.command.register({ name: 'flow-tree', description: 'Show the Session flow pane (same as /flow)' })
-  await startChatTab($).catch(() => undefined)
   await startJobs($, options)
 }
 
@@ -64,22 +60,13 @@ export const registerPane = (on: Parameters<Register>[0]) => {
         ? 'task'
         : ['jobs', 'all', 'all jobs'].includes(arg)
           ? 'jobs'
-          : arg === 'replay' || arg === 'settings'
+          : arg === 'settings'
             ? arg
             : undefined
       await openPane($, tab)
       return { text: 'Opened the Session flow pane.' }
     })
   }
-
-  // /replay: the Replay tab, on step 1. The band's Replay button does the same (catch-all below).
-  on('command.run', { command: 'replay' }, async $ => {
-    if (!moduleOn('replay')) return { text: 'Replay is off. Turn it on with: flow.py config modules.replay true' }
-    const n = await stepCount($)
-    await replayOpened($)
-    await openPane($, 'replay')
-    return { text: n ? `Replay: ${n} edit${n === 1 ? '' : 's'} from the last turn that edited files.` : 'Replay: no edits recorded in this chat yet.' }
-  })
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const result = await next(e)
@@ -98,17 +85,11 @@ export const registerPane = (on: Parameters<Register>[0]) => {
     await hidePane($)
     return { element: e.element }
   })
-  // Rows with an id in their key: tr:… (a tree row), c:… (a connector), sec-… and files-up/down;
-  // Replay's band buttons (replay-open, replay-skip) and its tab (rp-prev, rp-next, rp:<n>);
-  // the Settings tab (set:mod:<name>, set:limit-up|down, set:router, set:opener).
+  // Rows with an id in their key: tr:… (a tree row), todo-fold (the to-do list) and the
+  // Settings tab (set:mod:<name>, set:limit-up|down, set:router, set:opener).
   on('ui.press', { plugin: 'session-flow' }, async ($, e, next) => {
     if (e.element.startsWith('tr:')) await pressRow($, e.element)
-    else if (e.element === 'replay-open') {
-      await replayOpened($)
-      await openPane($, 'replay')
-    } else if (await pressSettings($, e.element)) return { element: e.element }
-    else if (await pressReplay($, e.element)) return { element: e.element }
-    else if (!(await pressChat($, e.element))) return next(e)
+    else if (!(await pressSettings($, e.element)) && !(await pressTodo($, e.element))) return next(e)
     return { element: e.element }
   })
 
@@ -122,15 +103,10 @@ export const registerPane = (on: Parameters<Register>[0]) => {
     const bar = tabLayout(tabs, width)
     const body =
       tab === 'task'
-        ? await drawJobs($, e as never, ui, width, {
-            todo: await todoDrawer($, ui, width - 2),
-            details: moduleOn('inventory') ? await drawDetails($, e as never, ui, width) : null,
-          })
-        : tab === 'replay'
-          ? await drawReplay($, e as never, ui, width)
-          : tab === 'settings'
-            ? await drawSettings($, e as never, ui, width)
-            : await drawJobs($, e as never, ui, width)
+        ? await drawJobs($, e as never, ui, width, { todo: await todoDrawer($, ui, width - 2) })
+        : tab === 'settings'
+          ? await drawSettings($, e as never, ui, width)
+          : await drawJobs($, e as never, ui, width)
     return (
       <Box flexDirection="column" width={width}>
         <Box key="tabs" flexDirection="row" justifyContent="space-between" width={width} flexShrink={0}>

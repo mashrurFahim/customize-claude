@@ -6,38 +6,31 @@ import { log } from '../core/log'
 import { flow } from '../core/state'
 import { BAD, GOOD, clip } from './common'
 
-// The pane's Settings tab: one On/Off per own module, the token limit, the model router and
-// the terminal opener. Adapted from benAI mods 0.4.0's switchboard, without its parts that
-// reach outside this plugin: no switches.json, no scan of other plugins (Claude Code's
-// /plugin turns plugins on and off), no Shown/Hidden, no 3 s poll. Every change goes through
+// The pane's Settings tab: On/Off for the band's two parts (flow steps, context meter), the
+// token limit, the model router and the terminal opener. Every change goes through
 // `flow.py config` into <config>/session-flow/config.json, then config.json is read again,
 // so this chat sees it at once; other open chats read it after their next turn.
 
 export type ModuleRow = { name: string; title: string; what: string }
 
-/** The plugin's own modules, in band order (the pane-only ones last). */
+/** The band's parts, in band order. */
 export const MODULES: readonly ModuleRow[] = [
-  { name: 'flow', title: 'Flow steps', what: 'Manual steps, wakes and the model pick in the band' },
-  { name: 'progress', title: 'Progress bar', what: 'The task bar above the prompt' },
+  { name: 'flow', title: 'Flow steps', what: 'Next-session steps and the model pick in the band' },
   { name: 'meter', title: 'Context meter', what: 'Tokens, cache clock and the Hand off button' },
-  { name: 'shape', title: 'Shape offer', what: 'Offers to shape a long prompt (Haiku, only on press)' },
-  { name: 'reflect', title: 'Reflect', what: 'Offers to save a correction as a rule (Haiku)' },
-  { name: 'replay', title: 'Replay', what: "The last turn's edits: band offer and pane tab" },
-  { name: 'inventory', title: 'Chat details', what: 'Task tab: helpers, connectors, files, skills, cost' },
 ]
 
-/** The token limit's steps, in thousands. A value between steps moves to the nearest one. */
+/** The soft limit's steps, in thousands. A value between steps moves to the nearest one. */
 export const LIMITS = [100, 150, 200, 250, 300, 400, 500, 750, 1000] as const
 /** flow.py's openers, in the order the button cycles them. */
-export const OPENERS = ['auto', 'iterm', 'terminal', 'tmux', 'print'] as const
+export const OPENERS = ['auto', 'iterm', 'print'] as const
 const RAW_FROM = 10_000 // flow.py reads a limit this big as raw tokens (old configs)
 
 /** The last change's outcome, shown under the rows. Module state: it resets on a reload. */
 let note = ''
 
-/** token_limit in thousands, as flow.py reads it (default 150). */
+/** soft_limit in thousands, as flow.py reads it (default 150). */
 export function limitK(): number {
-  const v = value('token_limit')
+  const v = value('soft_limit')
   if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return 150
   return v >= RAW_FROM ? Math.round(v / 1000) : v
 }
@@ -79,7 +72,7 @@ export async function pressSettings($: EngineInterface, element: string): Promis
     await save($, `modules.${name}`, on ? 'true' : 'false', `${row.title} is ${on ? 'on' : 'off'}.`)
   } else if (what === 'limit-up' || what === 'limit-down') {
     const k = stepLimit(limitK(), what === 'limit-up' ? 1 : -1)
-    if (k !== limitK()) await save($, 'token_limit', String(k), `Token limit is ${k}K.`)
+    if (k !== limitK()) await save($, 'soft_limit', String(k), `Soft limit is ${k}K.`)
   } else if (what === 'router') {
     const on = !routerOn()
     await save($, 'router', on ? 'true' : 'false', `Model router is ${on ? 'on' : 'off'}.`)
@@ -114,7 +107,7 @@ export async function drawSettings(_$: EngineInterface, _e: SlotEvent, ui: SlotU
   return (
     <Box flexDirection="column" width={width} marginTop={1}>
       <Text key="h-mods" bold>
-        Modules
+        Band
       </Text>
       {MODULES.map(m => {
         const on = moduleOn(m.name)
@@ -132,8 +125,8 @@ export async function drawSettings(_$: EngineInterface, _e: SlotEvent, ui: SlotU
       </Box>
       {row(
         'limit',
-        `Token limit: ${k}K`,
-        'A chat this big hands off to a fresh one',
+        `Soft limit: ${k}K`,
+        'A chat this big finishes its step, then hands off (hard_limit: at once)',
         <Box flexDirection="row" gap={1}>
           <Button key="set:limit-down" plain onPress={() => undefined}>
             <Text dimColor={k <= LIMITS[0]}>◀</Text>
@@ -154,7 +147,7 @@ export async function drawSettings(_$: EngineInterface, _e: SlotEvent, ui: SlotU
       {row(
         'opener',
         `Opener: ${openerNow()}`,
-        'How new sessions open: auto, iterm, terminal, tmux, print',
+        'How new sessions open: auto, iterm, print',
         <Button key="set:opener" plain onPress={() => undefined}>
           Next
         </Button>,
@@ -166,7 +159,7 @@ export async function drawSettings(_$: EngineInterface, _e: SlotEvent, ui: SlotU
           </Text>
         ) : null}
         <Text dimColor wrap="wrap">
-          Saved in session-flow's config.json for every chat; open chats pick it up after their next turn. A folder limit or FLOW_TOKENS wins over the token limit. Other plugins: /plugin.
+          Saved in session-flow's config.json for every chat; open chats pick it up after their next turn. A folder limit or FLOW_TOKENS wins over the soft limit. Other plugins: /plugin.
         </Text>
       </Box>
     </Box>
