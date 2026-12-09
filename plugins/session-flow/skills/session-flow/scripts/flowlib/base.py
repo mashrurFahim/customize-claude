@@ -17,7 +17,7 @@ IS_WIN = os.name == "nt"
 
 DRY = os.environ.get("FLOW_DRY") == "1"
 FIELDS = ["job", "type", "code", "status", "blocked_by", "model", "effort", "suggested", "session", "handovers",
-          "iterm", "folder", "started", "updated"]
+          "iterm", "section", "folder", "started", "updated"]
 GONE_FIELDS = ("rollup",)  # header fields of older notes that are dropped when a note is saved
 # Task types, Git commit style (Conventional Commits, plus improve, enhance and other): the type
 # is stored in the note header and prefixes session names. Common ones first.

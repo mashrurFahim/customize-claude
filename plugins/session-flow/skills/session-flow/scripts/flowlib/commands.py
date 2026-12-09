@@ -30,7 +30,7 @@ def model_opts(args, ttype, task):
 def cmd_new(args):
     if len(args) < 2:
         die(f"usage: new <project-root> <job name> --type {TYPE_LIST} [--task TEXT] "
-            "[--size S|M|L] [--model M] [--effort E]", 2)
+            "[--size S|M|L] [--model M] [--effort E] [--section ID]", 2)
     folder, job = os.path.abspath(args[0]), args[1]
     task = opt(args, "--task")
     ttype = task_type(opt(args, "--type"))
@@ -52,7 +52,8 @@ def cmd_new(args):
             i += 1
         os.makedirs(d)
         p = os.path.join(d, "NOTE.md")
-        write_atomic(p, new_note_text(job, folder, task, status="working", ttype=ttype, **mo))
+        write_atomic(p, new_note_text(job, folder, task, status="working", ttype=ttype,
+                                      section=opt(args, "--section") or "", **mo))
         ensure_codes(base)
         claim(Note(p))
         write_index(project)
@@ -84,6 +85,11 @@ def cmd_claim(args):
         claim(n)
         write_index(n.project())
     print(f"CLAIMED {n.title()} ({n['status']})")
+    sec = n.root()["section"] or n["section"]
+    if sec:
+        # flow.py cannot reach the app: the chat files itself (desktop app only; skip elsewhere).
+        print(f"SIDEBAR SECTION: {sec}. Desktop app: file this chat with mcp__ccd_sidebar__move_sessions "
+              f'(session_ids ["self"], section_id "{sec}"); if that fails or there is no sidebar, skip it.')
     if n["status"] == "waiting":
         oc = n.open_children()
         if oc:
@@ -131,7 +137,8 @@ def cmd_add(args):
         d = os.path.join(n.dir, f"{num}-{slug(name)}")
         os.makedirs(d)
         p = os.path.join(d, "NOTE.md")
-        write_atomic(p, new_note_text(name, n.where(), task, ttype=ttype, blocked_by=blocked, **mo))
+        write_atomic(p, new_note_text(name, n.where(), task, ttype=ttype, blocked_by=blocked,
+                                      section=n["section"], **mo))
         n.set()
         n.save()
     print(p)
@@ -167,6 +174,19 @@ def subtask_list(n):
                     f"     delivers: {delivers(c)}\n"
                     f"     blocked by: {', '.join(codes) or 'nothing'}")
     return "\n".join(rows)
+
+
+def cmd_section(args):
+    """Show or set the sidebar section a job's chats are filed under (stored on the job root)."""
+    if not args:
+        die("usage: section <note> [<section id> | --clear]", 2)
+    with notes_lock(args[0]):
+        n = Note(args[0])
+        r = n.root()
+        if len(args) > 1:
+            r.set(section="" if args[1] == "--clear" else args[1])
+            r.save()
+    print(r["section"] or "(none)")
 
 
 def cmd_model(args):

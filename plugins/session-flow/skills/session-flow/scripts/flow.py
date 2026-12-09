@@ -132,7 +132,7 @@ _load_modules()
 
 COMMANDS = {
     "new": cmd_new, "claim": cmd_claim, "add": cmd_add, "split": cmd_split,
-    "finish": cmd_finish, "model": cmd_model, "relay": cmd_relay, "meter": cmd_meter, "log": cmd_log, "handoff": cmd_handoff, "write": cmd_write, "retire": cmd_retire, "goto": cmd_goto,
+    "finish": cmd_finish, "model": cmd_model, "section": cmd_section, "relay": cmd_relay, "meter": cmd_meter, "log": cmd_log, "handoff": cmd_handoff, "write": cmd_write, "retire": cmd_retire, "goto": cmd_goto,
     "open-step": cmd_open_step, "start": cmd_start,
     "status": cmd_status, "tree": cmd_tree,
     "hide": cmd_hide, "unhide": lambda a: cmd_hide(a, hide=False), "config": cmd_config,

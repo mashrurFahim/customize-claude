@@ -49,6 +49,7 @@ flow.py works out by itself where the chat runs:
 |---|---|
 | `flow claim <note>` | this chat takes the note; prints Task, Gist in, Handoff and Children's results |
 | `flow write <note> <section> [text]` | write a section (text, or stdin): Result and Gist out are replaced, Work and Handoff added to |
+| `flow section <note> [<id>\|--clear]` | show or set the sidebar section id kept on the job root (`section:` header; `flow new --section <id>` sets it, subtasks inherit it). `flow claim` prints a `SIDEBAR SECTION:` line so the chat files itself with `move_sessions`; flow.py itself never touches the sidebar. Sections are flat (no nesting); unfiled chats stay in Recents |
 | `flow model <note> [<model>] [<effort>]` | show or change what the note's next chat starts with: `opus`, `sonnet`, `haiku` or a full `claude-…` id, and `low` … `max`. `suggested` drops the pick; `--json` prints `{model, effort, how, text, suggested}` |
 | `flow split <note>` | the note waits; its first open subtask starts. Prints the numbered list (what each delivers, blocked by). flow.py rolls the results up by itself: one line and a link per subtask under Children's results; joining work is a last subtask |
 | `flow status <note or project>` | the tree with each step's status |
