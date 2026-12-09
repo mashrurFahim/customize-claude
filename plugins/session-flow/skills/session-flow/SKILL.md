@@ -11,7 +11,7 @@ Rare details (openers, desktop steps, every command, settings, the pane, hooks):
 
 ## The note
 
-Header (only flow.py changes it): `job`, `type`, `code`, `status` (pending, working, waiting, done), `blocked_by`, `model`, `effort`, `suggested`, `session`, `handovers`, `iterm`, `folder`, dates. Sections: **Task** (what to do, and a done-when anyone can check), **Gist in** (flow.py), **Work** (short log), **Result** (required to finish), **Gist out** (what the next step needs), **Children's results** (flow.py: one line and a link per subtask), **Handoff** (token limit only). Handoff and Gist out end with a `Suggested skills:` line (e.g. tdd, code-review); flow.py adds `none named` when missing. The root note is the index of its job: its Children's results list every part.
+Header (only flow.py changes it): `job`, `type`, `code`, `status` (pending, working, waiting, done), `blocked_by`, `model`, `effort`, `suggested`, `session`, `handovers`, `iterm`, `section`, `folder`, dates. Sections: **Task** (what to do, and a done-when anyone can check), **Gist in** (flow.py), **Work** (short log), **Result** (required to finish), **Gist out** (what the next step needs), **Children's results** (flow.py: one line and a link per subtask), **Handoff** (token limit only). Handoff and Gist out end with a `Suggested skills:` line (e.g. tdd, code-review); flow.py adds `none named` when missing. The root note is the index of its job: its Children's results list every part.
 
 Write sections with `flow write <note> <section> "<text>"` (or stdin): Result and Gist out are replaced, Work and Handoff added to. Write for an agent that never saw this chat: facts, paths, decisions, why. No secrets.
 
@@ -19,7 +19,7 @@ Types: feature (`feat`), fix, improve, enhance, refactor, docs, test, perf, styl
 
 ## 1. Start
 
-**"Run the session-flow skill. Your note: <path>":** run `flow claim "<note>"`. It prints the Task, Gist in, any Handoff and Children's results: that is all you need; don't read the note file or old chats. Then do what the message says.
+**"Run the session-flow skill. Your note: <path>":** run `flow claim "<note>"`. It prints the Task, Gist in, any Handoff and Children's results: that is all you need; don't read the note file or old chats. If it prints a `SIDEBAR SECTION:` line, file this chat as it says (desktop app only; skip if it fails). Then do what the message says.
 
 **A `Model: switch this chat to …` line:** before the claim, unless you already run on that model and effort, load `mcp__ccd_session_mgmt__set_session_model` and `…set_session_effort` in one ToolSearch, call them with `session_id: "self"`. If missing, refused or declined, say "Pick <model> in the model menu" and go on.
 
@@ -27,8 +27,9 @@ Types: feature (`feat`), fix, improve, enhance, refactor, docs, test, perf, styl
 1. Project root = the git root of the folder (else that folder). If it is another project's job, or a different job from this chat's, say so in one line and suggest a new chat in the right folder.
 2. A big or foggy ask: grill it first (the grilling skill) until the goal and a checkable done-when are clear.
 3. Ask the type in one short question unless given (feature, fix, improvement, enhancement; the rest under "other").
-4. `flow new "<project root>" "<job name>" --type <type> --task "<the ask in the user's words, and a done-when anyone can check>"`. It prints the note path.
-5. If `INDEX.md` shows open jobs, mention them in one line.
+4. Desktop app only (the terminal has no sidebar): ask once whether to file this job's chats in a sidebar section: "new section named after the job (recommended)", an existing one (`mcp__ccd_sidebar__list_sections`), or none. Create it with `mcp__ccd_sidebar__create_section`, add `--section <id>` below, and file this chat with `mcp__ccd_sidebar__move_sessions` (`session_ids ["self"]`). Subtask chats file themselves at claim.
+5. `flow new "<project root>" "<job name>" --type <type> --task "<the ask in the user's words, and a done-when anyone can check>"`. It prints the note path.
+6. If `INDEX.md` shows open jobs, mention them in one line.
 
 ## 2. Work
 

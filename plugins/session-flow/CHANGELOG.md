@@ -2,6 +2,9 @@
 
 Details and decisions up to 1.19: [docs/history/all-in-one-design.md](docs/history/all-in-one-design.md) (the measurement scripts were removed in 2.0.0).
 
+## Unreleased
+- Sidebar sections (desktop app): `flow new --section <id>`, `flow section`, a `section:` header field on the job root; subtask chats file themselves at `flow claim` with `move_sessions`. Flat sections, no nesting.
+
 ## 2.0.0 (2026-12-08): the lighter redesign
 Engine
 - Cut the roll-up chat (`flow split --rollup` is refused; joining work is the last subtask) and the desktop "nest this chat" step. Parent wake is gone (auto roll-up never needed it).

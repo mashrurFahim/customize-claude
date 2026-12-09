@@ -53,6 +53,17 @@ case "$A1" in */1-find-cause/NOTE.md) ok "add: numbered child folder";; *) bad "
 case "$A2" in */2-patch-and-test/NOTE.md) ok "add: second child is 2";; *) bad "add: second child is 2";; esac
 [ "$(st "$A1")" = pending ] && ok "add: child is pending" || bad "add: child is pending"
 
+# Sidebar section: stored on the root, shown at claim (the chat files itself), inherited by subtasks.
+[ "$($FLOW section "$A")" = "(none)" ] && ok "section: none by default" || bad "section: none by default"
+[ "$($FLOW section "$A1" cg-test-1)" = cg-test-1 ] && ok "section: set from a child lands on the root" || bad "section: set"
+has "$A" "^section: cg-test-1$" "section: stored in the root header"
+B=$($FLOW new "$T/proj" "Sec job" --type chore --section cg-new-2 --task "x. Done when: y.")
+has "$B" "^section: cg-new-2$" "new --section stores it"
+B1=$($FLOW add "$B" "Part" --task "x. Done when: y.")
+has "$B1" "^section: cg-new-2$" "add: subtask inherits the section"
+$FLOW claim "$B1" | grep -q 'SIDEBAR SECTION: cg-new-2.*section_id "cg-new-2"' && ok "claim: prints the section to file under" || bad "claim: section line"
+$FLOW section "$A" --clear >/dev/null; [ "$($FLOW section "$A")" = "(none)" ] && ok "section --clear" || bad "section --clear"
+
 out=$($FLOW split "$A")
 echo "$out" | grep -q "DRY open (start): $A1" && ok "split opens first child A1" || bad "split opens first child A1: $out"
 echo "$out" | grep -q "^SUBTASKS of A1 Fix login bug" && echo "$out" | grep -q "^  1. A1.1 Find cause (pending)" \

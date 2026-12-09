@@ -222,10 +222,10 @@ def task_text(task):
 
 
 def new_note_text(job, folder, task="", status="pending", ttype="", model="", effort="", suggested="",
-                  blocked_by=""):
+                  blocked_by="", section=""):
     meta = {"job": job, "type": ttype, "code": "", "status": status, "blocked_by": blocked_by,
             "model": model, "effort": effort, "suggested": suggested, "session": "", "handovers": "",
-            "iterm": "", "folder": folder, "started": now(), "updated": now()}
+            "iterm": "", "section": section, "folder": folder, "started": now(), "updated": now()}
     head = "\n".join(f"{k}: {meta[k]}" for k in FIELDS)
     # No hint comments: every chat that reads a note pays for them (the skill explains the sections).
     body = f"# {job}\n\n" + "".join(f"## {s}\n{task_text(task) if s == 'Task' else ''}\n\n" for s in SECTIONS)
