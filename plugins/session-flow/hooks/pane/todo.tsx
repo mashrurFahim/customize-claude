@@ -14,7 +14,10 @@ type Status = 'pending' | 'in_progress' | 'completed'
 type Step = { text: string; status: Status; id?: string }
 
 const STATUSES: readonly Status[] = ['pending', 'in_progress', 'completed']
+// The desktop app's own plan tool (update_plan: items, advance, done, start) feeds the list too.
+const PLAN_TOOL = /(^|__)update_plan$/
 const MIRRORED = new Set(['TodoWrite', 'TaskCreate', 'TaskUpdate'])
+const isMirrored = (tool: string) => MIRRORED.has(tool) || PLAN_TOOL.test(tool)
 const NO_PLAN = 'No to-do list yet.'
 
 const todoAtom = atom({ plugin: 'session-flow', key: 'todo' } as const, [] as Step[])
@@ -32,6 +35,32 @@ export function nextTodo(cur: Step[], tool: string, args: Record<string, unknown
       const o = (t && typeof t === 'object' ? t : {}) as Record<string, unknown>
       const text = typeof o.content === 'string' ? oneLine(o.content) : ''
       if (text) steps.push({ text, status: isStatus(o.status) ? o.status : 'pending' })
+    }
+    return steps
+  }
+  if (PLAN_TOOL.test(tool)) {
+    let steps = cur
+    if (Array.isArray(args.items)) {
+      steps = []
+      for (const t of args.items as unknown[]) {
+        const o = (t && typeof t === 'object' ? t : {}) as Record<string, unknown>
+        const text = typeof o.content === 'string' ? oneLine(o.content) : ''
+        if (text) steps.push({ text, status: isStatus(o.status) ? o.status : 'pending' })
+      }
+    } else {
+      steps = cur.map(st => ({ ...st }))
+      const set = (n: unknown, status: Status) => {
+        const k = typeof n === 'number' ? n - 1 : -1
+        if (steps[k]) steps[k]!.status = status
+      }
+      if (args.advance === true) {
+        const k = steps.findIndex(st => st.status === 'in_progress')
+        if (k >= 0) steps[k]!.status = 'completed'
+        const next = steps.findIndex((st, j) => j > k && st.status === 'pending')
+        if (next >= 0) steps[next]!.status = 'in_progress'
+      }
+      if (Array.isArray(args.done)) for (const n of args.done) set(n, 'completed')
+      if (args.start !== undefined) set(args.start, 'in_progress')
     }
     return steps
   }
@@ -59,7 +88,7 @@ export function nextTodo(cur: Step[], tool: string, args: Record<string, unknown
 /** tool.call on the main chat (register.tsx): run the call, then mirror a to-do tool. */
 export async function todoTool($: EngineInterface, e: any, next: (e: any) => unknown): Promise<unknown> {
   const tool = String(e.tool ?? '')
-  if (e.agentId || !MIRRORED.has(tool)) return next(e)
+  if (e.agentId || !isMirrored(tool)) return next(e)
   const r = await next(e)
   const res = (r as { result?: unknown; isError?: boolean; deny?: string } | undefined) ?? {}
   if (!res.deny && !res.isError) {

@@ -2,7 +2,11 @@
 
 Details and decisions up to 1.19: [docs/history/all-in-one-design.md](docs/history/all-in-one-design.md) (the measurement scripts were removed in 2.0.0).
 
-## Unreleased
+## 2.0.1 (2026-12-11): Work-app fixes
+- Model switch: the `Model: switch this chat to ...` step now runs first, alone, and a chat may only say it can't switch after the call itself errors (a Work chat loaded the tools, never called them, and said it couldn't).
+- Task tab to-do: also mirrors the desktop app's `update_plan` tool (items, advance, done, start); before, it showed "No to-do list yet" next to a full list in the chat.
+- `/handoff` belonged to another plugin and was refused, which stopped the context meter from starting. The meter now starts anyway, and `/flow-handoff` is always ours.
+- Includes the sidebar sections below.
 - Sidebar sections (desktop app): `flow new --section <id>`, `flow section`, a `section:` header field on the job root; subtask chats file themselves at `flow claim` with `move_sessions`. Flat sections, no nesting.
 
 ## 2.0.0 (2026-12-08): the lighter redesign

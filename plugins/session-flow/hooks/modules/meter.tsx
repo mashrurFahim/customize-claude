@@ -78,7 +78,11 @@ export async function slot($: EngineInterface, e: SlotEvent, ui: SlotUi) {
 }
 
 export async function start($: EngineInterface) {
-  await $.command.register({ name: 'handoff', description: 'Hand this chat off to a fresh one now (no model call): the same path as the token-limit relay', immediate: true })
+  // /handoff may belong to another plugin (mattpocock-skills has one): the engine refuses it, and
+  // that must not stop the meter. /flow-handoff is always ours.
+  const desc = 'Hand this chat off to a fresh one now (no model call): the same path as the token-limit relay'
+  for (const name of ['flow-handoff', 'handoff'])
+    await $.command.register({ name, description: desc, immediate: true }).catch(() => undefined)
   await refresh($)
   $.clock.every(REDRAW_MS, () => redraw($))
 }

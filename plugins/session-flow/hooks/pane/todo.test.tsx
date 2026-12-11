@@ -24,3 +24,13 @@ test('a finished list gives way to the next task', () => {
   const done = [{ text: 'Old', status: 'completed' as const }]
   expect(nextTodo(done, 'TaskCreate', { subject: 'New' }, {})).toEqual([{ text: 'New', status: 'pending' }])
 })
+
+test('the desktop update_plan tool feeds the list: items, advance, done, start', () => {
+  const T = 'mcp__ccd_turn__update_plan'
+  let list = nextTodo([], T, { items: [{ content: 'A', status: 'in_progress' }, { content: 'B', status: 'pending' }, { content: 'C', status: 'pending' }] }, null)!
+  expect(list.map(s => s.status)).toEqual(['in_progress', 'pending', 'pending'])
+  list = nextTodo(list, T, { advance: true }, null)!
+  expect(list.map(s => s.status)).toEqual(['completed', 'in_progress', 'pending'])
+  list = nextTodo(list, T, { done: [2], start: 3 }, null)!
+  expect(list.map(s => s.status)).toEqual(['completed', 'completed', 'in_progress'])
+})

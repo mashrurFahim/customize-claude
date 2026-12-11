@@ -44,7 +44,7 @@ export const register: Register = (on, options) => {
 
   // Meter: /handoff relays now; the band's Hand off button does the same. It is the one
   // cold-cache handoff path.
-  on('command.run', { command: 'handoff' }, async $ => ({ text: await handoffNow($) }))
+  for (const command of ['flow-handoff', 'handoff']) on('command.run', { command }, async $ => ({ text: await handoffNow($) }))
   on('ui.press', { plugin: 'session-flow', element: 'meter-handoff' }, async ($, e) => {
     $.ui.toast(await handoffNow($))
     return { element: e.element }

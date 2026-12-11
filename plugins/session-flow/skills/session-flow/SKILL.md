@@ -21,7 +21,7 @@ Types: feature (`feat`), fix, improve, enhance, refactor, docs, test, perf, styl
 
 **"Run the session-flow skill. Your note: <path>":** run `flow claim "<note>"`. It prints the Task, Gist in, any Handoff and Children's results: that is all you need; don't read the note file or old chats. If it prints a `SIDEBAR SECTION:` line, file this chat as it says (desktop app only; skip if it fails). Then do what the message says.
 
-**A `Model: switch this chat to …` line:** before the claim, unless you already run on that model and effort, load `mcp__ccd_session_mgmt__set_session_model` and `…set_session_effort` in one ToolSearch, call them with `session_id: "self"`. If missing, refused or declined, say "Pick <model> in the model menu" and go on.
+**A `Model: switch this chat to …` line:** the user asked for this switch by sending that line, so do it as your very first step, alone, before the claim and before anything else (never in the same batch as `flow claim`). Unless you already run on that model and effort: (1) `ToolSearch` with `select:mcp__ccd_session_mgmt__set_session_model,mcp__ccd_session_mgmt__set_session_effort`; (2) call `set_session_model` with `session_id: "self"` and the model id from the line, then `set_session_effort` with `session_id: "self"` and the effort. Only when a call itself returns an error or is refused may you say "Pick <model> in the model menu" (quote the error); never say this chat can't switch without having made the call. Then go on with the claim.
 
 **A new job, no note yet:**
 1. Project root = the git root of the folder (else that folder). If it is another project's job, or a different job from this chat's, say so in one line and suggest a new chat in the right folder.
