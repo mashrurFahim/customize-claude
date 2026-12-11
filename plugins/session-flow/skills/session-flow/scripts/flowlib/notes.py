@@ -38,6 +38,10 @@ class Note:
             disk = read_meta(self.path) or {}
             if disk.get("code"):
                 self.meta["code"] = disk["code"]
+        if self.label():
+            # A subtask's code follows from its root and its place (A1.2); it is written to the
+            # header too, so a reader of the note sees it. Only a root's code is ever read back.
+            self.meta["code"] = self.code()
         keys = FIELDS + [k for k in self.meta if k not in FIELDS and k not in GONE_FIELDS]
         head = "\n".join(f"{k}: {self.meta.get(k, '')}" for k in keys)
         write_atomic(self.path, f"---\n{head}\n---\n{self.body}")

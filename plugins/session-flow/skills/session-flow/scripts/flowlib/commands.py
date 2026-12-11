@@ -139,6 +139,7 @@ def cmd_add(args):
         p = os.path.join(d, "NOTE.md")
         write_atomic(p, new_note_text(name, n.where(), task, ttype=ttype, blocked_by=blocked,
                                       section=n["section"], **mo))
+        Note(p).save()  # writes its code (A1.2) into the header
         n.set()
         n.save()
     print(p)
@@ -288,6 +289,14 @@ def finish_note(n):
     """Mark <n> done (checks done by the caller), roll its Result up into the parent, then go
     on: start the next subtask, roll the parent up (flow.py, no model call), or report the job
     complete. Never wakes a parent's old chat."""
+    # Gist out ends with a skills line, even when the chat left it empty: the next step and
+    # the parent's roll-up read it. Empty is allowed (not every step has news for the next).
+    gist = n.section("Gist out")
+    fixed, added = with_skills(gist)
+    if fixed != gist:
+        n.replace("Gist out", fixed)
+    if added:
+        print(f"GIST OUT of {n.title()} had no 'Suggested skills:' line, so '{NONE_NAMED}' was added.")
     n.set(status="done")
     n.save()
     p = n.parent()
@@ -345,7 +354,18 @@ def cmd_finish(args):
 
 REPLACED = ("Result", "Gist out")  # flow write replaces these; every other section is added to
 # Handoff and Gist out end with the skills the next chat should load (e.g. tdd, code-review).
-SKILLS_LINE = re.compile(r"^\s*Suggested skills:", re.I | re.M)
+SKILLS_LINE = re.compile(r"Suggested skills:", re.I)
+NONE_NAMED = "Suggested skills: none named"
+
+
+def with_skills(text):
+    """(<text> ending in a 'Suggested skills:' line, True when 'none named' had to be added).
+    A skills line already there, even run on at the end of the last line, is kept and not
+    added again; a run-on one is moved to a line of its own."""
+    text = text.strip()
+    if SKILLS_LINE.search(text):
+        return re.sub(r"(?<=\S)[ \t]+(Suggested skills:[^\n]*)\Z", r"\n\1", text, flags=re.I), False
+    return (text + "\n" if text else "") + NONE_NAMED, True
 
 
 def cmd_write(args):
@@ -358,9 +378,10 @@ def cmd_write(args):
     text = " ".join(args[2:]) if len(args) > 2 and args[2] != "-" else sys.stdin.read()
     if not text.strip():
         die("nothing to write", 2)
-    hint = ""
-    if name in ("Handoff", "Gist out") and not SKILLS_LINE.search(text):
-        text = text.rstrip() + "\nSuggested skills: none named"
+    hint, added = "", False
+    if name in ("Handoff", "Gist out"):
+        text, added = with_skills(text)
+    if added:
         hint = (" (it had no 'Suggested skills:' line, so 'none named' was added; name the skills "
                 "the next chat should load, e.g. tdd, code-review)")
     with notes_lock(args[0]):

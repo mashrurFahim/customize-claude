@@ -604,6 +604,27 @@ out=$($FLOW write "$CN" "Gist out" "The parser is in src/parse.ts.")
 echo "$out" | grep -q "no 'Suggested skills:' line" && has "$CN" "^Suggested skills: none named$" "write Gist out with no skills line: 'none named' added, with a hint" || bad "write Gist out skills: $out"
 out=$(printf 'Half done: see src/x.ts.\nSuggested skills: tdd, code-review\n' | $FLOW write "$CN" Handoff)
 ! echo "$out" | grep -q "Suggested skills" && has "$CN" "^Suggested skills: tdd, code-review$" "write Handoff with a skills line keeps it as given" || bad "write Handoff skills: $out"
+# Quirk fix (2.0.2): a skills line run on at the end of the last line is not added twice.
+out=$($FLOW write "$CN" "Gist out" "checklist.txt ends with 'done'. Suggested skills: none named")
+[ "$(grep -c "Suggested skills:" "$CN")" = 2 ] && has "$CN" "^Suggested skills: none named$" "write Gist out with a run-on skills line: kept once, on its own line" || bad "write run-on skills: $(grep -n "Suggested skills" "$CN")"
+! echo "$out" | grep -q "no 'Suggested skills:' line" && ok "write Gist out with a run-on skills line: no hint" || bad "write run-on hint: $out"
+
+# Quirk fixes (2.0.2): a subtask's code is in its header; finish gives an empty Gist out a skills
+# line; the root's rolled-up Gist out has it once.
+QJ="$T/quirks"; mkdir -p "$QJ"
+QR=$($FLOW new "$QJ" "Quirk job" --type test --task "x. Done when: y.")
+QC=$($FLOW add "$QR" "Only step" --task "x. Done when: y." 2>/dev/null)
+has "$QC" "^code: A1.1$" "add: a subtask's header has its code (A1.1)"
+$FLOW write "$QC" Result "Did it." >/dev/null
+gq() { python3 -c 'import re,sys; s=open(sys.argv[1]).read(); m=re.search(r"^## Gist out\n(.*?)(?=^## )", s, re.S|re.M); print(m.group(1).strip())' "$1"; }
+out=$($FLOW finish "$QC" --no-retire 2>&1)
+[ "$(gq "$QC")" = "Suggested skills: none named" ] && echo "$out" | grep -q "^GIST OUT of A1.1" && ok "finish: an empty Gist out gets 'Suggested skills: none named', with a note" || bad "finish empty gist: [$(gq "$QC")] $out"
+[ "$(gq "$QR")" = "Suggested skills: none named" ] && [ "$(st "$QR")" = done ] && ok "finish: the rolled-up root's Gist out has one skills line" || bad "rollup gist: [$(gq "$QR")]"
+# An older subtask note with an empty code: gets it on its next save.
+QD=$($FLOW add "$QR" "Older step" --type fix --task "x. Done when: y." 2>/dev/null)
+sub "$QD" "^code: .*$" "code: "
+$FLOW write "$QD" Work "Touched." >/dev/null
+has "$QD" "^code: A1.2$" "save: an older subtask with an empty code: gets it filled in"
 
 # ---------- fixes and improvements as children of any session (1.2.0) ----------
 FX="$T/fixes"; mkdir -p "$FX"
