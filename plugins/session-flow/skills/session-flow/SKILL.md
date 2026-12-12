@@ -11,7 +11,7 @@ Rare details (openers, desktop steps, every command, settings, the pane, hooks):
 
 ## The note
 
-Header (only flow.py changes it): `job`, `type`, `code`, `status` (pending, working, waiting, done), `blocked_by`, `model`, `effort`, `suggested`, `session`, `handovers`, `iterm`, `section`, `folder`, dates. Sections: **Task** (what to do, and a done-when anyone can check), **Gist in** (flow.py), **Work** (short log), **Result** (required to finish), **Gist out** (what the next step needs), **Children's results** (flow.py: one line and a link per subtask), **Handoff** (token limit only). Handoff and Gist out end with a `Suggested skills:` line (e.g. tdd, code-review); flow.py adds `none named` when missing. The root note is the index of its job: its Children's results list every part.
+Header (only flow.py changes it): `job`, `type`, `code`, `status` (pending, working, waiting, done), `blocked_by`, `model`, `effort`, `suggested`, `session`, `handovers`, `iterm`, `section`, `folder`, dates. Sections: **Task** (what to do, and a done-when anyone can check), **Gist in** (flow.py), **Work** (short log), **Result** (required to finish), **Gist out** (what the next step needs), **Children's results** (flow.py: one line and a link per subtask), **Handoff** (token limit only). Handoff and Gist out end with a `Suggested skills:` line (e.g. tdd, code-review); flow.py adds `none named` when missing (at `flow write`, and at `flow finish` for an empty Gist out). The root note is the index of its job: its Children's results list every part.
 
 Write sections with `flow write <note> <section> "<text>"` (or stdin): Result and Gist out are replaced, Work and Handoff added to. Write for an agent that never saw this chat: facts, paths, decisions, why. No secrets.
 

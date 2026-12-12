@@ -2,6 +2,11 @@
 
 Details and decisions up to 1.19: [docs/history/all-in-one-design.md](docs/history/all-in-one-design.md) (the measurement scripts were removed in 2.0.0).
 
+## 2.0.2 (2026-12-12): note-writing fixes
+- `flow write` no longer adds a second `Suggested skills:` line when the text already ends with one run on at the end of its last line; that line is moved to a line of its own.
+- A subtask's header now has its code (`code: A1.2`), written at `flow add`; older subtask notes get it on their next save.
+- `flow finish` gives an empty Gist out a `Suggested skills: none named` line (fill, not refuse: an empty Gist out is allowed). Rolled-up parents get it too.
+
 ## 2.0.1 (2026-12-11): Work-app fixes
 - Model switch: the `Model: switch this chat to ...` step now runs first, alone, and a chat may only say it can't switch after the call itself errors (a Work chat loaded the tools, never called them, and said it couldn't).
 - Task tab to-do: also mirrors the desktop app's `update_plan` tool (items, advance, done, start); before, it showed "No to-do list yet" next to a full list in the chat.
