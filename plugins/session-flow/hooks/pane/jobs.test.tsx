@@ -35,7 +35,7 @@ const TREE = (firstDone: boolean, hidden: Set<string> = new Set()) => ({
           done: firstDone ? 1 : 0, sessions: [{ id: OTHER, iterm: 'TAB', verdict: firstDone ? 'finished' : 'running' }],
           children: [node({ label: '1.1', type: 'fix', code: 'A1.1.1', name: 'Toggle forgets choice', note: FIX })] }),
         node({ label: '2', type: 'docs', code: 'A1.2', name: 'Write docs', note: NEXT, startable: firstDone,
-          model: { model: 'sonnet', effort: 'low', how: 'suggested', suggested: 'Sonnet 5.5 · low', why: 'docs, M' } }),
+          model: { model: 'sonnet', effort: 'low', how: 'suggested', suggested: 'Sonnet 5.6 · low', why: 'docs, M' } }),
       ],
     }), node({
       name: 'Login timeout', type: 'fix', code: 'A2', title: 'fix[A2]: Login timeout', note: SOLO, hidden: hidden.has(SOLO), status: 'done', verdict: 'finished', done: 1,
@@ -105,7 +105,7 @@ function engine(on: Parameters<TestBody>[1], runs: string[][], a: Answers = {}) 
     const u = e.argv.indexOf('unhide')
     if (u >= 0) hidden.delete(e.argv[u + 1] ?? '')
     if (h >= 0 || u >= 0) return ran(0, h >= 0 ? 'HIDDEN: x (notes and chats are kept)' : 'SHOWN: x')
-    if (e.argv.includes('model')) return ran(0, 'A1.2 Write docs: Model: Opus 5.5 · medium (picked; suggested Sonnet 5.5 · low).')
+    if (e.argv.includes('model')) return ran(0, 'A1.2 Write docs: Model: Opus 5.6 · medium (picked; suggested Sonnet 5.6 · low).')
     if (e.argv.includes('goto')) return ran(...(a.goto ?? [0, `FOCUSED ${OTHER}`]))
     if (e.argv.includes('start')) return ran(...(a.start ?? [0, 'OPENED 2 Write docs in a new iterm tab (x)']))
     return ran(0)
@@ -385,7 +385,7 @@ test('a pending note shows its suggested model; a pick runs flow.py model on it'
   await ui.press({ key: `tr:${NEXT}|@` })
   await ui.unmount()
   const box = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await texts(box)).toContain('Model: Sonnet 5.5 · low (suggested: docs, M)')
+  expect(await texts(box)).toContain('Model: Sonnet 5.6 · low (suggested: docs, M)')
   expect(await box.find({ key: 'tree-model-reset' })).toBeFalsy()
   await box.press({ key: 'tree-model-opus' })
   expect(runs.find(r => r.includes('model'))?.slice(-3)).toEqual(['model', NEXT, 'opus'])
@@ -394,7 +394,7 @@ test('a pending note shows its suggested model; a pick runs flow.py model on it'
   await box.unmount()
   const after = await $.ui.mount({ ...PANE, surface: 'terminal' })
   // The action box says what flow.py stored (wrapped to the pane's width).
-  expect((await texts(after)).replace(/ \| /g, ' ')).toContain('Model: Opus 5.5 · medium (picked; suggested Sonnet 5.5 · low).')
+  expect((await texts(after)).replace(/ \| /g, ' ')).toContain('Model: Opus 5.6 · medium (picked; suggested Sonnet 5.6 · low).')
   await after.unmount()
 })
 

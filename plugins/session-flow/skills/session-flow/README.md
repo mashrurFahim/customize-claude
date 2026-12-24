@@ -33,13 +33,13 @@ flowchart TD
     R -->|no, parent exists| WK[flow.py rolls the parent up]
     WK --> R
     R -->|no parent| D([Job complete:<br/>the root note holds everything])
-    W -. "token limit (150K), no open subtasks" .-> H[Write Handoff<br/>flow relay: fresh session, same note]
+    W -. "token limit (400K), no open subtasks" .-> H[Write Handoff<br/>flow relay: fresh session, same note]
     H --> W
 ```
 
 - **`flow.py` makes every decision:** which session opens next, when a parent rolls up, which one is retired. It refuses to finish a parent with an open subtask, to finish without a Result, to start a second subtask while one runs, and to hand off a session that has open subtasks.
 - **Gist:** each step's "Gist out" is copied into the next sibling's "Gist in". Each step's Result is copied into the parent's "Children's results".
-- **Token limit:** a Stop hook reads the chat's context size from its transcript. At the limit soft 150K, hard 200K (`soft_limit`, `hard_limit`, in thousands) it asks the session to finish its step, write a Handoff and relay to a fresh session on the same note; at the hard limit it hands off at once.
+- **Token limit:** a Stop hook reads the chat's context size from its transcript. At the limit soft 400K, hard 450K (`soft_limit`, `hard_limit`, in thousands) it asks the session to finish its step, write a Handoff and relay to a fresh session on the same note; at the hard limit it hands off at once.
 - **Terminal:** new sessions open in a new tab through an opener: iTerm2 or `print` (the command is printed for you to run). `auto` picks one. A waiting parent is never woken: flow.py rolls it up.
 - **Retiring:** a finished chat asks you to type `/exit`; its history then moves to the trash (`~/.claude/session-flow/trash/<date>/`), emptied after 7 days. Move a `.jsonl` back to `~/.claude/projects/<folder>/` to restore it.
 - **Desktop app:** opening, waking and deleting chats can't be scripted there, so `flow.py` saves a manual step. The plugin's band turns it into a button (**Start next session** opens a new chat with its first message filled in).

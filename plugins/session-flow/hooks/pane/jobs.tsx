@@ -104,7 +104,7 @@ function modelOf(raw: unknown): FlowModel {
   }
 }
 
-/** The pane's model line for a note: 'Sonnet 5.5 · low (suggested: docs, M)'. */
+/** The pane's model line for a note: 'Sonnet 5.6 · low (suggested: docs, M)'. */
 export const modelLine = (m: FlowModel) => {
   const now = pickText(m.model, m.effort) || "Claude Code's default"
   if (m.how === 'picked') return `${now} (picked${m.suggested ? `; suggested ${m.suggested}` : ''})`
@@ -286,7 +286,7 @@ async function startChat($: EngineInterface) {
     const url = `claude://code/new?folder=${encodeURIComponent(folder)}&q=${encodeURIComponent(prompt)}`
     if (await openUrl($, url)) {
       const pick = pickText(str(step.model), str(step.effort))
-      await say($, `A new chat is open with its first message filled in.${pick ? ` Press Return there: it switches itself to ${pick} first (approve it if the app asks).` : ' Press Return there.'}`)
+      await say($, `A new chat is open with its first message filled in.${pick ? ` Press Return there: it switches itself to ${pick} first if it isn’t already on it (approve if the app asks).` : ' Press Return there.'}`)
       return
     }
     const copied = await copy($, prompt, surface)
@@ -310,7 +310,7 @@ async function pickModel($: EngineInterface, words: (n: FlowNode) => string[]) {
     await say($, `Model not changed: ${clip(lastLines(r.stderr, 1) || 'no answer')}`)
     return
   }
-  // flow.py's first line: '<title>: Model: Sonnet 5.5 · high (picked; suggested ...).'
+  // flow.py's first line: '<title>: Model: Sonnet 5.6 · high (picked; suggested ...).'
   const first = r.stdout.trim().split('\n')[0] ?? ''
   const what = first.replace(/^.*?: (?=(Model|Suggested):)/, '') || 'Model changed.'
   const open = pick.node.status !== 'pending'

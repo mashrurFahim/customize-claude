@@ -1,6 +1,6 @@
 ---
 name: session-flow
-description: Job notes and one-at-a-time sessions for work that edits files or needs more than one session. Each job gets a note at <project>/.session-flow-note/<job>/NOTE.md; big jobs split into subtasks, each in its own new session; sessions hand off at the token limit. Use when a message says "Run the session-flow skill", when a job starts, splits or needs a fix, when a session's work is done, or when a hook reports the token limit; or /session-flow.
+description: Job notes and one-at-a-time sessions for work that edits files or needs more than one session. Each job gets a note at <project>/.session-flow-note/<job>/NOTE.md; big jobs split into subtasks, each in its own new session; sessions hand off at the token limit. Use when a new project, module or change is started, when a message says "Run the session-flow skill", when a job starts, splits or needs a fix, when a session's work is done, or when a hook reports the token limit; or /session-flow.
 ---
 
 # Session flow
@@ -21,26 +21,43 @@ Types: feature (`feat`), fix, improve, enhance, refactor, docs, test, perf, styl
 
 **"Run the session-flow skill. Your note: <path>":** run `flow claim "<note>"`. It prints the Task, Gist in, any Handoff and Children's results: that is all you need; don't read the note file or old chats. If it prints a `SIDEBAR SECTION:` line, file this chat as it says (desktop app only; skip if it fails). Then do what the message says.
 
-**A `Model: switch this chat to …` line:** the user asked for this switch by sending that line, so do it as your very first step, alone, before the claim and before anything else (never in the same batch as `flow claim`). Unless you already run on that model and effort: (1) `ToolSearch` with `select:mcp__ccd_session_mgmt__set_session_model,mcp__ccd_session_mgmt__set_session_effort`; (2) call `set_session_model` with `session_id: "self"` and the model id from the line, then `set_session_effort` with `session_id: "self"` and the effort. Only when a call itself returns an error or is refused may you say "Pick <model> in the model menu" (quote the error); never say this chat can't switch without having made the call. Then go on with the claim.
+**A `Model: switch this chat to …` line:** the user asked for this switch by sending that line, so handle it as your very first step, alone, before the claim and before anything else (never in the same batch as `flow claim`): (1) `ToolSearch` with `select:mcp__ccd_session_mgmt__get_session,mcp__ccd_session_mgmt__set_session_model,mcp__ccd_session_mgmt__set_session_effort`; (2) `get_session` with `session_id: "self"` to read the current model and effort (a suffix like `[1m]` doesn't count as a difference); (3) call only the setter whose value differs from the line (`set_session_model` / `set_session_effort` on `"self"`). Both already match (the user may have picked them in the model menu): call no setter and say nothing about it. A refused call means the user is keeping their own choice: go on without mentioning it. Only when a call returns an error may you say "Pick <model> in the model menu" (quote the error); never say this chat can't switch without having made the call. Then go on with the claim.
 
 **A new job, no note yet:**
-1. Project root = the git root of the folder (else that folder). If it is another project's job, or a different job from this chat's, say so in one line and suggest a new chat in the right folder.
-2. A big or foggy ask: grill it first (the grilling skill) until the goal and a checkable done-when are clear.
-3. Ask the type in one short question unless given (feature, fix, improvement, enhancement; the rest under "other").
-4. Desktop app only (the terminal has no sidebar): ask once whether to file this job's chats in a sidebar section: "new section named after the job (recommended)", an existing one (`mcp__ccd_sidebar__list_sections`), or none. Create it with `mcp__ccd_sidebar__create_section`, add `--section <id>` below, and file this chat with `mcp__ccd_sidebar__move_sessions` (`session_ids ["self"]`). Subtask chats file themselves at claim.
+1. Project root = the git root of the folder (else that folder). If it is another project's job, or a different job from this chat's, say so in one line and suggest a new chat in the right folder. Then pick the kind of work from the request and the folder, say it in one line, and ask only if it is truly unclear:
+
+| Kind | Sign | Route |
+|---|---|---|
+| New project | empty or missing folder, or the user wants to create one | plan with the `project-prep` skill if there is one, and `big-jobs.md`; the user approves the plan document; build module by module |
+| New module | a new area in an existing project | read what exists, plan that module (`big-jobs.md`), then build |
+| Change to a module | existing behaviour | a short outline in Task, then build (big: `big-jobs.md`) |
+| Small fix or question | a few lines, or no file change | just do it, no planning |
+
+`project-prep` does the asking and the specs for a new project; how chats, subtasks and runs work stays as this skill says, not its build mode.
+2. Write the goal and a checkable done-when yourself from the ask and the code. A big job is planned first (`big-jobs.md`). Otherwise grill (the grilling skill) only if the user asks, or the goal itself can't be worked out.
+3. Pick the type yourself (feature, fix, improvement, enhancement; the rest under "other").
+4. Desktop app only (the terminal has no sidebar): file this job's chats in a sidebar section named after the job, without asking. Create it with `mcp__ccd_sidebar__create_section`, add `--section <id>` below, and file this chat with `mcp__ccd_sidebar__move_sessions` (`session_ids ["self"]`). Subtask chats file themselves at claim.
 5. `flow new "<project root>" "<job name>" --type <type> --task "<the ask in the user's words, and a done-when anyone can check>"`. It prints the note path.
 6. If `INDEX.md` shows open jobs, mention them in one line.
 
+## Big jobs and hands-off runs
+
+A job with more than one module, or that may pass 350K, or with choices costly to undo, is **big**: you judge this. Read `big-jobs.md` before starting it (plan each module with the user first). Read it too when the user wants you to work on your own ("do it yourself", "I'm going to sleep", "check back in 2 hours").
+
+## Decide, don't ask
+
+The user wants a finished outcome, not a back-and-forth. Settle type, naming, design and implementation choices yourself (the recommended option), and list the ones the user might change under "Decisions" in Result. They change the outcome afterwards, in a new session. Ask only for what Rules lists, or when a wrong guess would waste the whole task.
+
 ## 2. Work
 
-Do only this note's Task; log key steps and decisions in Work. Code jobs: implement, then tdd, then code-review. When done, a short retro (what to change next time) is optional. Before the first edit, one step or several? Split only when a part would not fit in one session (past the soft limit, 150K). When unsure, don't split.
+Do only this note's Task; log key steps and decisions in Work. Code jobs: implement, then tdd, then code-review. When done, a short retro (what to change next time) is optional. Before the first edit, estimate the context this task will need (a new chat already uses about 75K before any work). If it may pass 350K, split it into 2 or 3 subtasks first (section 3), also when this task is itself a subtask, so each finishes under the 400K limit. Otherwise don't split.
 
 ## 3. Split into subtasks
 
 For a job too big for one session, something new and big, or a fix, revamp or sub-feature of finished work. Nests at most 3 levels (1, 1.1, 1.1.1); `flow add` refuses deeper: do that as to-do items.
 1. A subtask is a compound phase one session can finish; granular steps are its to-dos. Merge 2 or 3 small or tightly linked ones into one.
 2. In run order: `flow add "<note>" "<step>" [--type <type>] [--blocked-by <earlier numbers>] --task "<what, inputs with paths, done when>"`. Joining work (wire parts together, a final check) is the last subtask. Never pick a model yourself: show flow.py's suggestions; if the user names one, `flow model "<note>" <opus|sonnet|haiku> [effort]`.
-3. Write in Work why you split. `flow split "<note>"` prints the numbered list (what each delivers, blocked by): show it and ask whether the size is right **before** starting; fix with `flow add`/`flow model` first if not.
+3. Write in Work why you split. `flow split "<note>"` prints the numbered list (what each delivers, blocked by): check the sizes yourself (fix with `flow add` first), show the list and go on without asking.
 4. **Stop.** One line: "Waiting for subtasks: <names>." A later follow-up here becomes a new subtask.
 
 A fix inside a subtask's own Task is done there. A fix or improvement to finished work is `flow add --type fix|improve|…` on the deepest note that owns that part (INDEX.md or `flow status <project>`), then `flow split` on it. A done note stays done.
@@ -50,12 +67,12 @@ A fix inside a subtask's own Task is done there. A fix or improvement to finishe
 When the Task's done-when holds:
 1. Check the claims are true now (files exist, tests pass). Write "not confirmed" for anything you couldn't check.
 2. `flow write` Result and Gist out.
-3. `flow finish "<note>"`. It refuses while a subtask is open or Result is empty; it rolls up and starts the next subtask, or reports the job complete. This chat is kept.
+3. `flow finish "<note>"`. It refuses while a subtask is open or Result is empty; it rolls up and starts the next subtask in a new chat (whatever this chat's size), or reports the job complete. This chat is kept.
 4. Reply in at most 4 lines: what was done, the note path, what flow.py printed (next session, any MANUAL STEP word for word, the KEPT line).
 
 ## 5. Token limit (a hook tells you)
 
-At the soft limit (150K) finish the step you are on, start no new one, then hand off; at the hard limit (200K) hand off at once. A note with open subtasks is not nagged.
+At the soft limit (400K) finish the step you are on, start no new one, then hand off; at the hard limit (450K) hand off at once. Never hand off a task that is nearly done (only a few small steps left): finish it in this chat. A note with open subtasks is not nagged.
 1. `flow write "<note>" Handoff "<where it stands, what is done, the exact next step, files, open questions; Suggested skills: …>"`.
 2. `flow relay "<note>"`. A fresh session takes over; this one is retired. Reply in one line.
 

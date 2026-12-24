@@ -22,11 +22,11 @@ export function copy($: EngineInterface, text: string) {
 }
 
 // The model router's picker (band and pane). flow.py suggests; these only show and change.
-export const MODEL_NAMES: Record<string, string> = { opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' }
+export const MODEL_NAMES: Record<string, string> = { opus: 'Opus 5.6', sonnet: 'Sonnet 5.6', haiku: 'Haiku 5.5' }
 export const PICK_MODELS = ['opus', 'sonnet', 'haiku'] as const
 export const EFFORTS = ['low', 'medium', 'high'] as const
 
-/** 'Sonnet 5.5 · medium'; '' with no model (Claude Code's default). */
+/** 'Sonnet 5.6 · medium'; '' with no model (Claude Code's default). */
 export const pickText = (model?: string, effort?: string) =>
   model ? `${MODEL_NAMES[model] ?? model}${effort ? ` · ${effort}` : ''}` : ''
 

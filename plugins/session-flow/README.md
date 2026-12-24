@@ -5,7 +5,7 @@ A Claude Code plugin that keeps a job on one clear track: a note per job, one se
 - A **job** is work that edits files or needs more than one session. Each gets a note: `<project>/.session-flow-note/<job>/NOTE.md`. A quick question needs no note.
 - A job too big for one session splits into **subtasks**: compound phases, each in its own new chat, one after another, never in parallel. Granular steps are the subtask's to-dos.
 - A parent waits. When its subtasks are done, `flow.py` rolls their results up into its note by itself (no model call), so the root note is the index of the whole job.
-- At 150K tokens a chat finishes its step and hands off to a fresh chat on the same note; at 200K it hands off at once.
+- At 400K tokens a chat finishes its step and hands off to a fresh chat on the same note; at 450K it hands off at once. A nearly finished task is completed instead.
 - Every job has a type (feature, fix, improvement, …) and a task code (A1, A2, …). Chats are named `feat[A1]: <job>`, `feat[A1.1]: <subtask>`.
 - Each note gets a **suggested model and effort** (Opus plans, Sonnet builds code with an Opus advisor, Haiku does small steps and chores). You can pick another; it never switches by itself.
 - Finished chats are kept; only you remove them.
@@ -89,9 +89,9 @@ One file: `~/.claude/session-flow/config.json` (or `$CLAUDE_CONFIG_DIR/session-f
 
 | Key | Default | Meaning |
 |---|---|---|
-| `soft_limit` | `150` | thousands of tokens: finish the current step, then hand off |
-| `hard_limit` | `200` | thousands: hand off at once, even mid-step |
-| `cold_handoff` | `100` | thousands: a chat this big whose cache went cold gets the Hand off button (`0` = off) |
+| `soft_limit` | `400` | thousands of tokens: finish the current step, then hand off |
+| `hard_limit` | `450` | thousands: hand off at once, even mid-step |
+| `cold_handoff` | `0` | thousands: a chat this big whose cache went cold gets the Hand off button (`0` = off) |
 | `router` | `true` | suggest a model and effort per note |
 | `folder_limits` | `{}` | per-folder soft limit, e.g. `{"~/big-repo": 300}` |
 | `note_root` | `"git"` | where notes live: `git`, `folder`, or one fixed folder |

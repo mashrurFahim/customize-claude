@@ -119,7 +119,7 @@ test('the Settings tab has only the switches left: flow steps, meter, limit, rou
   let ui = await $.ui.mount(PANE())
   expect(await ui.find({ key: 'tab-settings' })).toBeDefined()
   const all = await texts(ui)
-  for (const t of ['Flow steps', 'Context meter', 'Soft limit: 150K', 'Model router', 'Opener: auto']) expect(all).toContain(t)
+  for (const t of ['Flow steps', 'Context meter', 'Soft limit: 400K', 'Model router', 'Opener: auto']) expect(all).toContain(t)
   for (const t of ['Progress bar', 'Shape offer', 'Reflect', 'Replay', 'Chat details']) expect(all).not.toContain(t)
   // Defaults: both band parts and the router on.
   expect((await ui.findAll({ type: 'Text' })).filter(t => t.text === 'On').length).toBe(3)

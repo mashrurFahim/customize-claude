@@ -28,10 +28,10 @@ const RAW_FROM = 10_000 // flow.py reads a limit this big as raw tokens (old con
 /** The last change's outcome, shown under the rows. Module state: it resets on a reload. */
 let note = ''
 
-/** soft_limit in thousands, as flow.py reads it (default 150). */
+/** soft_limit in thousands, as flow.py reads it (default 400). */
 export function limitK(): number {
   const v = value('soft_limit')
-  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return 150
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return 400
   return v >= RAW_FROM ? Math.round(v / 1000) : v
 }
 export const routerOn = () => value('router') !== false

@@ -7,7 +7,7 @@
 # the suggestion. Opus is always suggested at medium effort: a bigger task gets Opus instead of
 # Sonnet, never a higher Opus effort (high is the user's pick to make).
 
-MODELS = {"opus": "Opus 5.5", "sonnet": "Sonnet 5.5", "haiku": "Haiku 5.5"}
+MODELS = {"opus": "Opus 5.6", "sonnet": "Sonnet 5.6", "haiku": "Haiku 5.5"}
 SIZES = ("S", "M", "L")
 _BUILD = (("haiku", "medium"), ("opus", "medium"), ("opus", "medium"))
 ROUTES = {  # type -> (S, M, L)
@@ -85,7 +85,7 @@ def suggest(ttype, task, size=""):
 
 
 def model_name(model):
-    """'sonnet' -> 'Sonnet 5.5'; a full id stays as it is."""
+    """'sonnet' -> 'Sonnet 5.6'; a full id stays as it is."""
     return MODELS.get(model, model)
 
 
@@ -96,7 +96,7 @@ def advisor_for(model, ttype):
 
 
 def pick_text(model, effort, advisor=""):
-    """'Sonnet 5.5 · medium' ('' with no model)."""
+    """'Sonnet 5.6 · medium' ('' with no model)."""
     if not model:
         return ""
     text = f"{model_name(model)} · {effort}" if effort else model_name(model)

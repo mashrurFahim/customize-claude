@@ -138,8 +138,8 @@ grep -A1 "## Done" "$T/proj/.session-flow-note/INDEX.md" | grep -q "Fix login bu
 
 # Token hook.
 TR="$T/chat.jsonl"
-echo '{"type":"assistant","message":{"usage":{"input_tokens":5,"cache_read_input_tokens":200000,"cache_creation_input_tokens":60000}}}' > "$TR"
-[ "$($FLOW tokens "$TR")" = 260005 ] && ok "tokens: reads context size" || bad "tokens: reads context size"
+echo '{"type":"assistant","message":{"usage":{"input_tokens":5,"cache_read_input_tokens":400000,"cache_creation_input_tokens":20000}}}' > "$TR"
+[ "$($FLOW tokens "$TR")" = 420005 ] && ok "tokens: reads context size" || bad "tokens: reads context size"
 B=$(CLAUDE_CODE_SESSION_ID=66666666-6666-6666-6666-666666666666 $FLOW new "$T/proj" "Other job" --type feature)
 hook() { echo "{\"session_id\":\"$1\",\"transcript_path\":\"$TR\",\"cwd\":\"$T/proj\",\"stop_hook_active\":false}" | $FLOW hook-stop; }
 hook 66666666-6666-6666-6666-666666666666 | grep -q '"decision": "block"' && ok "hook: blocks at limit" || bad "hook: blocks at limit"
@@ -148,7 +148,7 @@ B1=$($FLOW add "$B" "Child"); CLAUDE_CODE_SESSION_ID=77777777-7777-7777-7777-777
 sub "$B" '^status: working' 'status: waiting'
 sub "$B" '^session: 666.*' 'session: 88888888-8888-8888-8888-888888888888'
 [ -z "$(hook 88888888-8888-8888-8888-888888888888)" ] && ok "hook: skips session with live branches" || bad "hook: skips session with live branches"
-[ -z "$(FLOW_TOKENS=300000 hook 99999999-9999-9999-9999-999999999999)" ] && ok "hook: quiet under limit" || bad "hook: quiet under limit"
+[ -z "$(FLOW_TOKENS=500000 hook 99999999-9999-9999-9999-999999999999)" ] && ok "hook: quiet under limit" || bad "hook: quiet under limit"
 
 # Done notes never hand off; per-folder limits.
 sub "$B1" '^status: .*' 'status: done'
@@ -163,18 +163,18 @@ echo "{\"session_id\":\"34343434-3434-3434-3434-343434343434\",\"transcript_path
 # soft_limit and hard_limit (150K and 200K) replace token_limit; the hard one keeps its gap.
 lim() { python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow; print(*flow.limits())"; }
 CFL="$CLAUDE_CONFIG_DIR/session-flow/config.json"; cp "$CFL" "$T/cfl.bak"
-echo '{}' > "$CFL"; [ "$(lim)" = "150000 200000" ] && ok "limits: soft 150K, hard 200K by default" || bad "limits default -> $(lim)"
+echo '{}' > "$CFL"; [ "$(lim)" = "400000 450000" ] && ok "limits: soft 400K, hard 450K by default" || bad "limits default -> $(lim)"
 echo '{"soft_limit": 250, "hard_limit": 300}' > "$CFL"; [ "$(lim)" = "250000 300000" ] && ok "limits: config 250 means 250K" || bad "limits: config 250 -> $(lim)"
 echo '{"soft_limit": 250000, "hard_limit": 300000}' > "$CFL"; [ "$(lim)" = "250000 300000" ] && ok "limits: raw 250000 still works" || bad "limits: raw -> $(lim)"
-echo '{"soft_limit": 250}' > "$CFL"; [ "$(lim)" = "250000 300000" ] && ok "limits: a soft limit past hard_limit keeps the hard one 50K above it" || bad "limits: hard below soft -> $(lim)"
+echo '{"soft_limit": 500}' > "$CFL"; [ "$(lim)" = "500000 550000" ] && ok "limits: a soft limit past hard_limit keeps the hard one 50K above it" || bad "limits: hard below soft -> $(lim)"
 echo '{}' > "$CFL"
 [ "$(FLOW_TOKENS=250 lim)" = "250000 300000" ] && [ "$(FLOW_TOKENS=300000 lim)" = "300000 350000" ] && ok "limits: FLOW_TOKENS sets the soft limit, the hard one keeps its gap" || bad "limits: FLOW_TOKENS -> $(FLOW_TOKENS=250 lim)"
-$FLOW config soft_limit 120 >/dev/null && [ "$(lim)" = "120000 200000" ] && ok "limits: flow config soft_limit 120 means 120K" || bad "limits: flow config -> $(lim)"
-$FLOW doctor 2>/dev/null | grep -q "limits: soft 120K, hard 200K" && ok "doctor: shows the limits in K" || bad "doctor: limits in K"
+$FLOW config soft_limit 120 >/dev/null && [ "$(lim)" = "120000 450000" ] && ok "limits: flow config soft_limit 120 means 120K" || bad "limits: flow config -> $(lim)"
+$FLOW doctor 2>/dev/null | grep -q "limits: soft 120K, hard 450K" && ok "doctor: shows the limits in K" || bad "doctor: limits in K"
 $FLOW config token_limit 300 >/dev/null 2>&1 && bad "config refuses the old token_limit" || ok "config refuses the old token_limit"
 # Old settings are taken out of config.json once: token_limit, the roll-up chat's model, the launcher, Terminal.app/tmux openers.
 echo '{"token_limit": 400, "rollup_model": "opus", "rollup_effort": "low", "launcher": "/x", "opener": "tmux", "trash_days": 3}' > "$CFL"
-[ "$(lim)" = "150000 200000" ] && ok "migration: old token_limit 400 gives way to soft 150K / hard 200K" || bad "migration limits -> $(lim)"
+[ "$(lim)" = "400000 450000" ] && ok "migration: old token_limit 400 gives way to soft 400K / hard 450K" || bad "migration limits -> $(lim)"
 python3 -c "import json,sys; d=json.load(open('$CFL')); sys.exit(sorted(d) != ['trash_days'])" && ok "migration: old keys and the tmux opener removed, the rest kept" || bad "migration: $(cat "$CFL")"
 grep -q "config: removed old settings token_limit, rollup_model, rollup_effort, launcher, opener" "$CLAUDE_CONFIG_DIR/session-flow/flow.log" && ok "migration is logged" || bad "migration is logged"
 echo '{"opener": "terminal"}' > "$CFL"; $FLOW config opener >/dev/null; [ "$(cat "$CFL" | tr -d ' \n')" = "{}" ] && ok "migration: the Terminal.app opener is removed too" || bad "migration terminal: $(cat "$CFL")"
@@ -182,15 +182,31 @@ echo '{}' > "$CFL"
 # Soft limit: finish the current step, then hand off (once). Hard limit: hand off now (once more).
 mkdir -p "$T/sl/other"; SL=$(CLAUDE_CODE_SESSION_ID=13131313-1313-1313-1313-131313131313 $FLOW new "$T/sl/other" "Soft limit" --type feature 2>/dev/null)
 shook() { echo "{\"session_id\":\"13131313-1313-1313-1313-131313131313\",\"transcript_path\":\"$TR\",\"cwd\":\"$T/sl/other\",\"stop_hook_active\":false}" | $FLOW hook-stop; }
-echo '{"type":"assistant","message":{"usage":{"input_tokens":160000}}}' > "$TR"
+echo '{"type":"assistant","message":{"usage":{"input_tokens":410000}}}' > "$TR"
 out=$(shook)
-echo "$out" | grep -q "past the soft limit (150K). Finish the step you are on" && echo "$out" | grep -q "relay" && ok "hook: soft limit says finish the step, then hand off" || bad "hook soft: $out"
+echo "$out" | grep -q "past the soft limit (400K). Finish the step you are on" && echo "$out" | grep -q "relay" && ok "hook: soft limit says finish the step, then hand off" || bad "hook soft: $out"
+echo "$out" | grep -q "nearly done" && ok "hook: a nearly done task is finished, not handed off" || bad "hook nearly done: $out"
 [ -z "$(shook)" ] && ok "hook: the soft nudge comes once" || bad "hook: soft nudge once"
-echo '{"type":"assistant","message":{"usage":{"input_tokens":210000}}}' > "$TR"
+echo '{"type":"assistant","message":{"usage":{"input_tokens":460000}}}' > "$TR"
 out=$(shook)
-echo "$out" | grep -q "past the hard limit (200K). Hand off now, even in the middle of a step" && ok "hook: hard limit says hand off now" || bad "hook hard: $out"
+echo "$out" | grep -q "past the hard limit (450K). Hand off now, even in the middle of a step" && ok "hook: hard limit says hand off now" || bad "hook hard: $out"
 [ -z "$(shook)" ] && ok "hook: the hard nudge comes once" || bad "hook: hard nudge once"
 cp "$T/cfl.bak" "$CFL"
+
+# Hands-off run: the next subtask stays in the chat, no handoff is asked for, off at the end.
+HS=44444444-4444-4444-4444-444444444444
+mkdir -p "$T/auto"; AR=$(CLAUDE_CODE_SESSION_ID=$HS $FLOW new "$T/auto" "Hands off" --type feature 2>/dev/null)
+A1=$($FLOW add "$AR" "one" --task "x, done when y" 2>/dev/null); A2=$($FLOW add "$AR" "two" --task "x, done when y" 2>/dev/null)
+$FLOW auto "$A1" on >/dev/null; grep -q "^auto: on" "$AR" && ok "auto: set on the root note" || bad "auto: header"
+out=$($FLOW split "$AR" 2>&1); echo "$out" | grep -q "HANDS-OFF" && ! echo "$out" | grep -q "MANUAL STEP" && ok "auto: split opens no new chat" || bad "auto split: $out"
+CLAUDE_CODE_SESSION_ID=$HS $FLOW claim "$A1" >/dev/null
+echo '{"type":"assistant","message":{"usage":{"input_tokens":460000}}}' > "$TR"
+[ -z "$(echo "{\"session_id\":\"$HS\",\"transcript_path\":\"$TR\",\"cwd\":\"$T/auto\"}" | $FLOW hook-stop)" ] && ok "auto: no handoff asked" || bad "auto: hook"
+$FLOW write "$A1" Result done >/dev/null; out=$(CLAUDE_CODE_SESSION_ID=$HS $FLOW finish "$A1" 2>&1)
+echo "$out" | grep -q "flow claim" && ! echo "$out" | grep -qE "MANUAL STEP|delete this chat" && ok "auto: finish goes on in the same chat" || bad "auto finish: $out"
+CLAUDE_CODE_SESSION_ID=$HS $FLOW claim "$A2" >/dev/null; $FLOW write "$A2" Result done >/dev/null; CLAUDE_CODE_SESSION_ID=$HS $FLOW finish "$A2" >/dev/null 2>&1
+grep -q "^auto: off" "$AR" && ok "auto: off when the job completes" || bad "auto: not off"
+rm -rf "$T/auto"
 
 # Relay keeps handover history.
 has "$A12" "^handovers: 44444444-4444-4444-4444-444444444444$" "relay records the old session in handovers"
@@ -287,7 +303,7 @@ git -C "$G" check-ignore -q sub/.session-flow-note/x && ok "gitignore: subfolder
 # ---------- settings ----------
 CF="$CLAUDE_CONFIG_DIR/session-flow/config.json"
 mv "$CF" "$T/cf.bak"
-[ "$($FLOW config soft_limit)" = 150 ] && [ "$($FLOW config hard_limit)" = 200 ] && ok "config: default soft_limit 150, hard_limit 200" || bad "config: default limits"
+[ "$($FLOW config soft_limit)" = 400 ] && [ "$($FLOW config hard_limit)" = 450 ] && ok "config: default soft_limit 400, hard_limit 450" || bad "config: default limits"
 [ "$($FLOW config opener)" = '"auto"' ] && ok "config: default opener auto" || bad "config: default opener"
 [ "$($FLOW config separation.enabled)" = false ] && ok "config: separation off by default" || bad "config: separation default"
 [ "$($FLOW config auto_retire)" = false ] && [ "$($FLOW config trash_days)" = 7 ] && ok "config: auto_retire (unused) false and trash_days defaults" || bad "config: retire defaults"
@@ -305,9 +321,9 @@ $FLOW config separation.enabled true >/dev/null && [ "$($FLOW config separation)
 $FLOW config separation --unset >/dev/null; $FLOW config opener --unset >/dev/null
 [ "$($FLOW config opener)" = '"auto"' ] && ok "config: unset goes back to default" || bad "config: unset"
 echo '{"soft_limit": "lots", "opener": "print"}' > "$CF"
-[ "$($FLOW config soft_limit)" = 150 ] && [ "$($FLOW config opener)" = '"print"' ] && ok "config: a bad value falls back, good ones kept" || bad "config: bad value fallback"
+[ "$($FLOW config soft_limit)" = 400 ] && [ "$($FLOW config opener)" = '"print"' ] && ok "config: a bad value falls back, good ones kept" || bad "config: bad value fallback"
 echo '{not json' > "$CF"
-[ "$($FLOW config soft_limit 2>/dev/null)" = 150 ] && ok "config: broken file falls back to defaults" || bad "config: broken file"
+[ "$($FLOW config soft_limit 2>/dev/null)" = 400 ] && ok "config: broken file falls back to defaults" || bad "config: broken file"
 echo '{"session_id":"56565656-5656-5656-5656-565656565656","transcript_path":"/nope","cwd":"/nope"}' | $FLOW hook-stop; [ $? = 0 ] && ok "hook: never fails on a broken config or bad input" || bad "hook: failed"
 echo '{}' > "$CF"
 
@@ -458,7 +474,7 @@ echo "$out" | grep -q "ALREADY" && grep -q '"status": "already started (working)
 UC="$T/uc"; mkdir -p "$UC"
 au() { CLAUDE_CONFIG_DIR="$UC" $FLOW apply-userconfig "$1" 2>&1; }
 cf() { CLAUDE_CONFIG_DIR="$UC" $FLOW config "$1"; }
-DEF='{"separation":false,"protected_folders":"","opener":"auto","trash_days":7,"soft_limit":150,"hard_limit":200}'
+DEF='{"separation":false,"protected_folders":"","opener":"auto","trash_days":7,"soft_limit":400,"hard_limit":450}'
 out=$(au "$DEF"); [ -z "$out" ] && [ ! -f "$UC/session-flow/config.json" ] && ok "apply-userconfig: first run with defaults writes nothing" || bad "apply-userconfig defaults: $out"
 CLAUDE_CONFIG_DIR="$UC" $FLOW config separation '{"enabled": true, "protected": ["~/co"]}' >/dev/null
 out=$(au "$DEF"); [ "$(cf separation.enabled)" = true ] && ok "apply-userconfig: unchanged answers keep hand edits" || bad "apply-userconfig undid a hand edit: $out"
@@ -581,7 +597,7 @@ for m in meter.false meter.true; do
 done
 grep -q "^handovers: $CS" "$CN" && bad "cold chat: nothing relayed by the prompt hook" || ok "cold chat: nothing relayed by the prompt hook"
 m=$(cd "$CD" && CLAUDE_CODE_SESSION_ID=$CS FLOW_TRANSCRIPT=$CT $FLOW meter)
-echo "$m" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['tokens']==120005 and d['ttl']==3600 and d['limit']==150000 and d['hard']==200000 and d['cold']==100000 and d['note'] and d['when']>0" && ok "meter: tokens, ttl, soft and hard limits, cold size and note in one JSON line" || bad "meter json: $m"
+echo "$m" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['tokens']==120005 and d['ttl']==3600 and d['limit']==400000 and d['hard']==450000 and d['cold']==0 and d['note'] and d['when']>0" && ok "meter: tokens, ttl, soft and hard limits, cold size and note in one JSON line" || bad "meter json: $m"
 $FLOW config cold_handoff 0 >/dev/null
 m=$(cd "$CD" && CLAUDE_CODE_SESSION_ID=$CS FLOW_TRANSCRIPT=$CT $FLOW meter)
 echo "$m" | python3 -c "import json,sys; sys.exit(json.load(sys.stdin)['cold'] != 0)" && ok "meter: cold_handoff 0 turns the cold offer off" || bad "meter cold off: $m"
@@ -745,7 +761,7 @@ grep -q "\*\*$C1 Old\*\*" "$CD/.session-flow-note/INDEX.md" && ok "index: jobs l
 # ---------- model router and picker (1.6.0) ----------
 MR="$T/mr"; mkdir -p "$MR"
 MJ=$(CLAUDE_CODE_SESSION_ID=16161616-1616-1616-1616-161616161616 $FLOW new "$MR" "Router job" --type feature --task "Add a login page." 2>"$T/mr.err")
-grep -q "Suggested: Opus 5.5 · medium (feat, M)" "$T/mr.err" && ok "router: new prints the suggestion on stderr" || bad "router new: $(cat "$T/mr.err")"
+grep -q "Suggested: Opus 5.6 · medium (feat, M)" "$T/mr.err" && ok "router: new prints the suggestion on stderr" || bad "router new: $(cat "$T/mr.err")"
 has "$MJ" "suggested: opus/medium (feat, M)" "router: new stores the suggestion in the header"
 MD=$($FLOW add "$MJ" "Docs" --type docs --task "Fix a typo in the README." 2>"$T/mr.err")
 case "$MD" in */1-docs/NOTE.md) ok "router: add still prints only the path on stdout";; *) bad "router add stdout: $MD";; esac
@@ -767,9 +783,9 @@ assert f.suggest('feature', 'x', 'S')[:2] == ('haiku', 'medium')
 assert f.suggest('feature', 'x', 'L')[:2] == ('opus', 'medium')
 assert [f.advisor_for(m, t) for m, t in (('sonnet','feature'),('sonnet','fix'),('sonnet','refactor'),('sonnet','perf'),('sonnet','test'))] == ['opus']*5
 assert f.advisor_for('sonnet', 'docs') == '' and f.advisor_for('haiku', 'feature') == '' and f.advisor_for('opus', 'fix') == ''" && ok "router: roles (advisor only for Sonnet on code; Haiku none; ci/build Haiku)" || bad "router roles"
-grep -q "Suggested: Sonnet 5.5 · medium + Opus 5.5 advisor (feat, M, specified)" "$T/mr.err" || true
+grep -q "Suggested: Sonnet 5.6 · medium + Opus 5.6 advisor (feat, M, specified)" "$T/mr.err" || true
 MA=$($FLOW add "$MJ" "Adv" --type fix --task "Change src/a.py so b works. Done when tests pass." 2>"$T/mr.err")
-grep -q "Suggested: Sonnet 5.5 · medium + Opus 5.5 advisor (fix, M, specified)" "$T/mr.err" && ok "router: add's Suggested line shows the Opus advisor on a code subtask" || bad "router advisor line: $(cat "$T/mr.err")"
+grep -q "Suggested: Sonnet 5.6 · medium + Opus 5.6 advisor (fix, M, specified)" "$T/mr.err" && ok "router: add's Suggested line shows the Opus advisor on a code subtask" || bad "router advisor line: $(cat "$T/mr.err")"
 CLAUDE_CODE_ENTRYPOINT=cli python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow; c=flow.claude_cmd('/p', session_id='S', model='sonnet', effort='low', advisor='opus'); assert c.startswith('CLAUDE_CODE_SUBAGENT_MODEL=haiku claude ') and \"--advisor 'opus'\" in c, c; c=flow.claude_cmd('/p', session_id='S', model='haiku'); assert '--advisor' not in c and 'SUBAGENT_MODEL=haiku' in c" && ok "claude_cmd: --advisor and Haiku subagents (env) on a terminal chat" || bad "claude_cmd advisor"
 MP=$($FLOW add "$MJ" "Picked" --type chore --model opus --effort high 2>/dev/null)
 grep -q "^model: opus$" "$MP" && grep -q "^effort: high$" "$MP" && ok "router: add --model/--effort stores a pick" || bad "router add pick"
@@ -777,14 +793,14 @@ $FLOW add "$MJ" "Bad" --model gpt4 >/dev/null 2>&1 && bad "router: a bad --model
 [ ! -d "$(dirname "$MJ")/8-bad" ] && ok "router: a refused add leaves no folder" || bad "router: refused add left a folder"
 python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow; assert flow.suggest('docs', 'Update docs/all-in-one-design.md wording.')[:2] == ('haiku', 'medium'), flow.suggest('docs', 'Update docs/all-in-one-design.md wording.')" && ok "router: a file name is not a design word" || bad "router: file name counted as design"
 out=$($FLOW model "$MD"); echo "$out" | grep -q "Suggested: Haiku 5.5 · medium" && ok "model: shows the suggestion" || bad "model show: $out"
-out=$($FLOW model "$MD" sonnet); echo "$out" | grep -q "Model: Sonnet 5.5 · medium (picked; suggested Haiku 5.5 · medium)" && ok "model: a pick with no effort takes medium" || bad "model pick: $out"
-out=$($FLOW model "$MD" high); echo "$out" | grep -q "Sonnet 5.5 · high (picked" && ok "model: an effort alone keeps the picked model" || bad "model effort: $out"
+out=$($FLOW model "$MD" sonnet); echo "$out" | grep -q "Model: Sonnet 5.6 · medium (picked; suggested Haiku 5.5 · medium)" && ok "model: a pick with no effort takes medium" || bad "model pick: $out"
+out=$($FLOW model "$MD" high); echo "$out" | grep -q "Sonnet 5.6 · high (picked" && ok "model: an effort alone keeps the picked model" || bad "model effort: $out"
 out=$($FLOW model "$MD" --json); echo "$out" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['model']=='sonnet' and d['effort']=='high' and d['how']=='picked' and d['suggested']['model']=='haiku'" && ok "model --json: pick and suggestion" || bad "model json: $out"
 $FLOW model "$MD" gpt4 >/dev/null 2>&1 && bad "model: a bad model is refused" || ok "model: a bad model is refused"
 # A manual pick changes what the next chat starts with (terminal opener and manual step).
 $FLOW config opener iterm >/dev/null
 out=$(CLAUDE_CODE_ENTRYPOINT=cli $FLOW split "$MJ" 2>&1)
-echo "$out" | grep -q "MODEL .*Docs: Sonnet 5.5 · high (picked)" && echo "$out" | grep -q -- "--model [^ ]*sonnet[^ ]* --effort [^ ]*high" && ok "split: the next chat starts with the picked model and effort" || bad "split pick: $out"
+echo "$out" | grep -q "MODEL .*Docs: Sonnet 5.6 · high (picked)" && echo "$out" | grep -q -- "--model [^ ]*sonnet[^ ]* --effort [^ ]*high" && ok "split: the next chat starts with the picked model and effort" || bad "split pick: $out"
 $FLOW config opener print >/dev/null
 $FLOW model "$MD" suggested >/dev/null; grep -q "^model: $" "$MD" && grep -q "^effort: $" "$MD" && ok "model suggested: drops the pick" || bad "model suggested"
 sub "$MD" '^session:.*' 'session: '; sub "$MD" '^status:.*' 'status: pending'
@@ -793,7 +809,7 @@ mkdir -p "$T/mr2"; MR2=$(CLAUDE_CODE_SESSION_ID=17171717-1717-1717-1717-17171717
 MA2=$($FLOW add "$MR2" "Code" --type fix --task "Change src/a.py so b works. Done when tests pass." 2>/dev/null); $FLOW split "$MR2" >/dev/null 2>&1
 out=$($FLOW start "$MA2" 2>&1); echo "$out" | grep -q -- "--advisor 'opus'" && echo "$out" | grep -q "MANUAL: then type /advisor opus" && ok "start: the manual step prints the /advisor opus fallback" || bad "start advisor: $out"
 fill "$MD" Handoff "Halfway."; sub "$MD" '^status:.*' 'status: working'; $FLOW model "$MD" opus >/dev/null
-out=$($FLOW relay "$MD" --no-retire 2>&1); echo "$out" | grep -q "Model: switch this chat to Opus 5.5 · medium first (model claude-opus-5-5, effort medium)" && ok "relay: the fresh chat starts with the note's pick" || bad "relay pick: $out"
+out=$($FLOW relay "$MD" --no-retire 2>&1); echo "$out" | grep -q "Model: switch this chat to Opus 5.6 · medium first (model claude-opus-5-6, effort medium)" && ok "relay: the fresh chat starts with the note's pick" || bad "relay pick: $out"
 out=$($FLOW tree --json --cwd "$MR"); echo "$out" | python3 -c "
 import json,sys
 t=json.load(sys.stdin); k=t['projects'][0]['jobs'][0]['children']

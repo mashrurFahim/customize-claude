@@ -82,10 +82,10 @@ def write_atomic(path, text):
 # ---------- settings ----------
 
 DEFAULTS = {
-    "soft_limit": 150,            # thousands of tokens: a session finishes its current step, then
-                                  # hands off (150 = 150K; 10000 or more is read as raw tokens)
-    "hard_limit": 200,            # thousands: a session hands off now, mid-step if need be
-    "cold_handoff": 100,          # thousands: the meter's Hand off button shows for a chat this
+    "soft_limit": 400,            # thousands of tokens: a session finishes its current step, then
+                                  # hands off (400 = 400K; 10000 or more is read as raw tokens)
+    "hard_limit": 450,            # thousands: a session hands off now, mid-step if need be
+    "cold_handoff": 0,            # thousands: the meter's Hand off button shows for a chat this
                                   # big whose prompt cache has gone cold (0 = off)
     "router": True,               # suggest a model and effort per note; off: chats start on the
                                   # default model unless one is picked with `flow model`

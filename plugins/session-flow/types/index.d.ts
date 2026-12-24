@@ -25,7 +25,7 @@ export type FlowVerdict = 'running' | 'waiting' | 'token-limit' | 'handover' | '
 export type FlowSession = { id: string; iterm: string; verdict: FlowVerdict }
 
 /** The model a chat on a note starts with: the user's pick, else the router's suggestion
- *  ('' model: Claude Code's default). suggested is e.g. 'Sonnet 5.5 · low', why 'docs, M'. */
+ *  ('' model: Claude Code's default). suggested is e.g. 'Sonnet 5.6 · low', why 'docs, M'. */
 export type FlowModel = { model: string; effort: string; how: 'picked' | 'suggested' | ''; suggested: string; why: string }
 
 /** One note, as `flow.py tree --json` prints it. */

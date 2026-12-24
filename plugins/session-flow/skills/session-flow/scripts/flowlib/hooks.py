@@ -112,6 +112,8 @@ def hook_stop():
     if os.path.exists(marker):
         return
     note = find_note_for_session(cwd, sid)
+    if note and note.root()["auto"] == "on":
+        return  # hands-off run: one chat, the app compacts it
     if note and note.open_children():
         return  # live branches: this session waits for its subtasks, no handoff
     if note and note["status"] == "done":
@@ -127,6 +129,8 @@ def hook_stop():
         when = (f"past the soft limit ({k_str(soft)}). Finish the step you are on (start no new "
                 f"one), then hand off at that clean point; if you are between steps, hand off now. "
                 f"At {k_str(hard)} you must hand off mid-step")
+    when += (". Exception: if the whole task is nearly done (only a few small steps left), do not "
+             "hand off, finish it in this chat")
     if note:
         reason = (f"session-flow: this chat is at {k} tokens, {when}. As the session-flow skill says "
                   f"under 'Token limit': write the Handoff section of {note.path} (where it stands, "

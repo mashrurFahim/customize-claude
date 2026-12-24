@@ -58,7 +58,7 @@ Use the AskUserQuestion tool, up to 4 questions per call, in at most 4 rounds:
    - **Messages API with tool use (tool runner or a manual loop).** Recommended for code-driven workflows, or when you must host the loop yourself. Also required when you need Zero Data Retention or HIPAA, or run on Bedrock, Vertex or Foundry.
    - **Claude Agent SDK.** The Claude Code harness on your own infrastructure, for coding and filesystem agents.
    
-   Default model: `claude-opus-5-5`. Use cheaper workers such as `claude-sonnet-5-5` or `claude-haiku-5-5` only where the evals show they hold up.
+   Default model: `claude-opus-5-6`. Use cheaper workers such as `claude-sonnet-5-6` or `claude-haiku-5-5` only where the evals show they hold up.
 4. Orchestration. Recommend the simplest pattern that fits. The options:
    - **Fixed workflows:** prompt chaining (fixed steps with checks in between), routing (classify the input, then send it to a specialist), parallelization (split it into sections, or run it several times and vote), or evaluator-optimizer (draft, critique, revise).
    - **Dynamic designs:** orchestrator-workers (subtasks decided at run time), a single autonomous agent, a manager with agents as tools, or decentralised handoffs.
@@ -143,7 +143,7 @@ Run this when the user says build Phase N, start building, continue building or 
 
 ## Edge cases
 - **Agent files load when a session starts.** Project agents written to `.claude/agents/` during this session aren't callable by name until a new session starts. To build right away in subagents mode, either start build mode in a new session, or launch `general-purpose` subagents and paste the agent file's text at the top of each prompt. The sessions run style isn't affected, because each background session starts fresh with `--agent`.
-- **Model IDs age.** `claude-opus-5-5`, `sonnet` and so on are the current defaults. When newer models exist, use the latest Opus for building and the latest Sonnet for checks; the `claude-api` skill lists the current IDs.
+- **Model IDs age.** `claude-opus-5-6`, `sonnet` and so on are the current defaults. When newer models exist, use the latest Opus for building and the latest Sonnet for checks; the `claude-api` skill lists the current IDs.
 - **Non-software objectives** (a document, a research task) don't need specs or a build team. Use `session-flow` directly (or `objective-sessions` if the user asks for parallel sessions).
 - **Other skills used:** `session-flow` (notes and order of sessions), `ui-pipeline` (UI projects), `objective-sessions` (sessions run style), `claude-api` (Claude API and Managed Agents code), and Claude Code's built-in `code-review` and `security-review`. If one is missing, skip that part and say so.
 

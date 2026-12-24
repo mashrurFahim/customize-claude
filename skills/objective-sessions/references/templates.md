@@ -68,7 +68,7 @@ Options: <A (recommended)> | <B> | <C>
 cd <project root>
 claude --bg \
   -n "[<group>] <n> <slug> (<first>–<last>)" \
-  --model claude-opus-5-5 \
+  --model claude-opus-5-6 \
   --permission-mode auto \
   [-w <group>-<n> --settings '{"worktree":{"baseRef":"head"}}']   `# git repo + edits code; the worktree starts from the group branch` \
   [--agent builder]          `# if .claude/agents/builder.md exists (designer / tester likewise)` \

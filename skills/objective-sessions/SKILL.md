@@ -24,7 +24,7 @@ Templates for the plan, the cards, the results and the commands are in `referenc
 
 ## Models (token rules)
 - **Planning:** Sonnet. If this session isn't running on Sonnet, hand the breakdown to one Agent subagent with `model: "sonnet"`.
-- **Sessions that implement:** `--model claude-opus-5-5` at standard speed (no fast mode) and default effort.
+- **Sessions that implement:** `--model claude-opus-5-6` at standard speed (no fast mode) and default effort.
 - **Checks:** Sonnet, and only where they are needed (step 4).
 - Never use Fable, fast mode or `max` effort unless the user asks for them.
 
@@ -104,7 +104,7 @@ Completion notices arrive by themselves, so skip the trust check and the `notify
 
 Work in waves. A wave is every session whose `after:` sessions have passed. Run at most 3 sessions at a time, unless the user asks for more.
 - **Launch** each session with the command in `references/templates.md`:
-  - `claude --bg -n "<session name>" --model claude-opus-5-5 --permission-mode auto`
+  - `claude --bg -n "<session name>" --model claude-opus-5-6 --permission-mode auto`
   - In a git repo, if it edits code, add `-w <group>-<n>` so parallel sessions don't clash.
   - If the project has `.claude/agents/builder.md` (and so on), add `--agent builder`, or `designer`, so that agent's rulebook applies.
   - The prompt is at most 4 lines and points only to the card.

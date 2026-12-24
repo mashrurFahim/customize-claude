@@ -188,7 +188,7 @@ Verify-by passes · evals don't regress · spec updated · PR merged · session-
 # Runtime and deployment
 Runtime: Claude Managed Agents | Messages API + tool runner/manual loop | Claude Agent SDK
 Why: <…> · Constraints checked: ZDR/HIPAA needed? <y/n> · Cloud platform: <Claude API / Bedrock / Vertex / Foundry>
-Models: main <claude-opus-5-5> · workers <claude-sonnet-5-5 / claude-haiku-5-5 only where evals hold>
+Models: main <claude-opus-5-6> · workers <claude-sonnet-5-6 / claude-haiku-5-5 only where evals hold>
 
 ## Managed Agents mapping (if chosen)
 | Spec | Managed Agents feature | Setting |

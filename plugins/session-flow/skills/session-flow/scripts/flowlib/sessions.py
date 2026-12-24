@@ -199,7 +199,7 @@ def mode(folder=""):
 
 
 def model_id(model):
-    """'sonnet' -> 'claude-sonnet-5-5' (the desktop app's model ids); a full id stays."""
+    """'sonnet' -> 'claude-sonnet-5-6' (the desktop app's model ids); a full id stays."""
     return "claude-" + re.sub(r"[ .]+", "-", MODELS[model].lower()) if model in MODELS else model
 
 
@@ -269,7 +269,7 @@ def open_session(note, why, model="", effort=""):
         + (f" --advisor {sq(adv)}" if adv else "")
     print("MANUAL STEP for the user: start a new Claude chat in\n"
           f"  {folder}\nand send this as the first message:\n  {one}\n"
-          + (f"(The chat switches itself to {pick_text(model, effort)} first; approve it if the app asks.)\n" if model else "")
+          + (f"(The chat switches itself to {pick_text(model, effort)} first, only if it isn't already on it; approve if the app asks.)\n" if model else "")
           + (f"MANUAL: then type /advisor {adv} in that chat (the app cannot turn the advisor on by itself).\n" if adv else "")
           + f"(In a terminal: cd {sq(folder)} && claude --name {sq(name)}{pick} {sq(one)}\n"
           " In the desktop app, the session-flow band above the prompt has a button for this.)")

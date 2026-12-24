@@ -2,6 +2,18 @@
 
 Details and decisions up to 1.19: [docs/history/all-in-one-design.md](docs/history/all-in-one-design.md) (the measurement scripts were removed in 2.0.0).
 
+## 2.1.0 (2026-12-24): plan-first big jobs, hands-off runs, 5.6 models
+
+- Opus and Sonnet are now 5.6 in suggestions, the pane and the desktop model line (`claude-opus-5-6`, `claude-sonnet-5-6`); Haiku stays 5.5.
+- A new job is routed by kind (new project, new module, change, small fix); new projects plan with `project-prep`, and the user approves a plain-language plan document before building.
+- Big jobs are planned module by module first (`big-jobs.md`); `flow auto <note> on` then runs the job hands-off in one chat, with progress in `PROGRESS.md`.
+- A hands-off run updates the plan document after each module and keeps its worktree in `.worktrees/`.
+- Limits: `soft_limit` 400K and `hard_limit` 450K (were 150K / 200K); the cold-chat Hand off button is off by default (`cold_handoff` 0).
+- A nearly finished task is completed in its chat, not handed off.
+- A task that may pass 350K is split before the first edit.
+- A new chat switches model or effort only when it differs from the current one.
+- Claude decides type, sidebar section, split sizes and design choices itself and lists them in Result; it asks only before risky actions.
+
 ## 2.0.2 (2026-12-12): note-writing fixes
 - `flow write` no longer adds a second `Suggested skills:` line when the text already ends with one run on at the end of its last line; that line is moved to a line of its own.
 - A subtask's header now has its code (`code: A1.2`), written at `flow add`; older subtask notes get it on their next save.

@@ -251,7 +251,9 @@ def cmd_split(args):
             n.save()
         write_index(n.project())
         print(f"SUBTASKS of {n.title()}, run in this order, one at a time:\n{subtask_list(n)}")
-        open_session(nxt, "start")
+        go_next(nxt)
+    if auto_on(n):
+        return
     if done:
         print(f"STARTED: {nxt.title()} runs on {n.title()}, which stays done (it is not "
               "woken; the result rolls up into its note).")
@@ -285,6 +287,29 @@ def child_line(p, n):
     return f"- {n.code() or n.label()} {n.name}: {first_line(n.section('Result')) or '(no result)'} ([note]({rel}))"
 
 
+def auto_on(n):
+    """True while <n>'s job runs hands-off (`flow auto <note> on`)."""
+    return n.root()["auto"] == "on"
+
+
+def go_next(n):
+    """The next subtask: a new chat, or this same chat while the job runs hands-off."""
+    if auto_on(n):
+        print(f"HANDS-OFF: go on in this chat, open no new one. Next: run `flow claim \"{n.path}\"`")
+    else:
+        open_session(n, "start")
+
+
+def cmd_auto(args):
+    if len(args) != 2 or args[1] not in ("on", "off"):
+        die("usage: auto <note> on|off", 2)
+    with notes_lock(args[0]):
+        r = Note(args[0]).root()
+        r.set(auto=args[1])
+        r.save()
+    print(f"HANDS-OFF {args[1]} for {r.title()}")
+
+
 def finish_note(n):
     """Mark <n> done (checks done by the caller), roll its Result up into the parent, then go
     on: start the next subtask, roll the parent up (flow.py, no model call), or report the job
@@ -302,6 +327,9 @@ def finish_note(n):
     p = n.parent()
     if p is None:
         write_index(n.project())
+        if auto_on(n):
+            n.set(auto="off")
+            n.save()
         print(f"JOB COMPLETE: {n.name}. The whole job is in {n.path}")
         return
     lab = n.label()
@@ -315,7 +343,7 @@ def finish_note(n):
         if gist:
             nxt.append("Gist in", f"From {lab} {n.name}:\n{gist}")
             nxt.save()
-        open_session(nxt, "start")
+        go_next(nxt)
     elif p["status"] == "done":
         # A fix or improvement on a finished note: it stays done, its chat is not woken.
         print(f"ROLLED UP into {p.title()}, which stays done (not woken).")
@@ -348,7 +376,7 @@ def cmd_finish(args):
             die("refused: write the Result section of the note first", 1)
         me = n["session"]
         finish_note(n)
-    if not no_retire and me and me == os.environ.get("CLAUDE_CODE_SESSION_ID"):
+    if not no_retire and not auto_on(Note(args[0])) and me and me == os.environ.get("CLAUDE_CODE_SESSION_ID"):
         print(keep_step())
 
 
@@ -604,7 +632,7 @@ def cmd_start(args):
     print("STEP " + json.dumps(step))
     one = prompt.replace("\n", " ")
     print(f"MANUAL STEP for the user: start a new Claude chat in {folder} and send: {one}\n"
-          + (f"(The chat switches itself to {pick_text(model, effort)} first; approve it if the app asks.)\n" if model else "")
+          + (f"(The chat switches itself to {pick_text(model, effort)} first, only if it isn't already on it; approve if the app asks.)\n" if model else "")
           + (f"MANUAL: then type /advisor {adv} in that chat (the app cannot turn the advisor on by itself).\n" if adv else "")
           + f"(In a terminal: cd {sq(folder)} && claude --name {sq(n.session_name())}{pick_flags(n.meta)} {sq(one)})")
     sys.exit(3)

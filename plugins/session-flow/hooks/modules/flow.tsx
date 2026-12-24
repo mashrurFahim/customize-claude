@@ -101,7 +101,7 @@ async function start($: EngineInterface, s: FlowStep) {
     if (await openUrl($, url)) {
       await patch($, s.id, { done: true, status: 'opened' })
       const pick = pickText(s.model, s.effort)
-      $.ui.toast(`New chat for ${s.title} is open with its first message filled in.${pick ? ` Press Return there: it switches itself to ${pick} first (approve it if the app asks).` : ' Press Return there.'}`)
+      $.ui.toast(`New chat for ${s.title} is open with its first message filled in.${pick ? ` Press Return there: it switches itself to ${pick} first if it isn’t already on it (approve if the app asks).` : ' Press Return there.'}`)
       return
     }
     const copied = await copy($, s.prompt)
