@@ -2,7 +2,7 @@
 
 A Claude Code plugin that keeps a job on one clear track: a note per job, one session at a time, a handoff before a chat gets too big.
 
-- A **job** is work that edits files or needs more than one session. Each gets a note: `<project>/.session-flow-note/<job>/NOTE.md`. A quick question needs no note.
+- A **job** is work that spans more than one session, or a new project or module. Each gets a note: `<project>/.session-flow-note/<job>/NOTE.md`. A question, a small edit or a one-session fix needs no note.
 - A job too big for one session splits into **subtasks**: compound phases, each in its own new chat, one after another, never in parallel. Granular steps are the subtask's to-dos.
 - A parent waits. When its subtasks are done, `flow.py` rolls their results up into its note by itself (no model call), so the root note is the index of the whole job.
 - At 400K tokens a chat finishes its step and hands off to a fresh chat on the same note; at 450K it hands off at once. A nearly finished task is completed instead.
@@ -23,7 +23,7 @@ Answer the install questions (all have defaults), start a new chat, then say wha
 
 > Start a new job: add a dark mode to the settings page. Use session-flow.
 
-Claude asks the type, writes the note with a checkable done-when, and works. If a part would not fit in one chat it adds subtasks, **shows the numbered list (what each delivers, blocked by) and asks whether the size is right**, then the first opens in a new chat. Each subtask writes its Result and finishes; the next starts. Read the root note's Result for the whole job. Other things to say: "add a fix for …", "wrap up", or `/session-flow`.
+Claude asks the type, writes the note with a checkable done-when, and works. If a part would not fit in one chat it adds subtasks, **shows the numbered list (what each delivers, blocked by) and asks whether the size is right**, then the first opens in a new chat. Each subtask writes its Result and finishes; the next starts. Read the root note's Result for the whole job. Other things to say: "add a fix for …", "wrap up", "close out this chat" (a one-off gets a short farewell note), or `/session-flow`.
 
 Check the setup with `python3 ~/.claude/plugins/cache/customize-claude/session-flow/*/skills/session-flow/scripts/flow.py doctor` (or ask Claude: "run flow doctor").
 

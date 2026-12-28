@@ -1,14 +1,11 @@
 # Claude Code skills: idea → plan → build → handoff
 
-Five [Claude Code](https://code.claude.com/docs) skills that work alone or together. They turn a rough idea into a planned project, run every job as one ordered chain of sessions with one note per job, build good-looking interfaces, and offer a simpler, on-request closeout note.
+Two [Claude Code](https://code.claude.com/docs) customizations that work alone or together: one runs every multi-session job as an ordered chain of sessions with one note per job, the other builds good-looking interfaces. For interviewing, specs and tickets, use [Matt Pocock's skills](https://github.com/mattpocock/skills) (`mattpocock-skills` in the official plugin directory); session-flow uses its `grilling` skill when it is installed.
 
 | Skill | What it does | Use it when you say… |
 |---|---|---|
-| [project-prep](skills/project-prep/README.md) | Creates or tidies a project, asks you a few key questions, writes a spec-based plan for agents, creates a build team (architect, builder, designer, tester), then builds it phase by phase | "help me create a project", "build Phase 1" |
-| [objective-sessions](skills/objective-sessions/README.md) | Only when you ask for parallel sessions. Splits one objective into a main task, sub tasks and hidden unit tasks, then runs each sub task, with its related units as a checklist, in one grouped session (or subagent), in parallel or in order, collecting all its questions for you in one inbox | "break this down and run it as sessions" |
 | [ui-pipeline](skills/ui-pipeline/README.md) | Builds or redesigns an app's interface in one ordered, low-token run, from brief to design system to browser-checked pages | "build me an app", "redesign this UI" |
-| [session-flow](plugins/session-flow/skills/session-flow/README.md) | Runs every job in one fixed order: a note per job, one session at a time, a parent waits for its subtasks, a handoff at the token limit, finished chats retired, and every result rolled up into one note per job. A plugin, for the terminal and the desktop app | "start a new job", "split this up", "wrap up" |
-| [session-closeout](skills/session-closeout/README.md) | Only when you name it (session-flow is the default). A minimal closeout: a handoff note and a session board entry, or only a farewell note for a one-off | "close out this session", "wrap up" |
+| [session-flow](plugins/session-flow/skills/session-flow/README.md) | Runs every multi-session job in one fixed order: a note per job, one session at a time, a parent waits for its subtasks, a handoff at the token limit, finished chats retired, and every result rolled up into one note per job. A plugin, for the terminal and the desktop app | "start a new job", "split this up", "close out this chat" |
 
 ## Folder layout
 
@@ -28,20 +25,14 @@ A hook, mod, slash command or subagent is never a top-level folder: it ships ins
 
 ```mermaid
 flowchart LR
-    U([You: an idea or objective]) --> PP[project-prep<br/>plan the project]
+    U([You: an idea or objective]) -. "optional: grill first" .-> G[grilling<br/>mattpocock-skills]
+    G --> SF
     U --> SF[session-flow<br/>one job, steps in order]
-    U -. "only on request: parallel" .-> OS[objective-sessions<br/>parallel sessions]
-    PP -- "build mode, sessions run style" --> OS
-    OS -- "new project? plan it first" --> PP
-    PP -- "UI projects" --> UI[ui-pipeline<br/>design and build screens]
-    OS -- "one per sub task" --> W[Sessions or subagents<br/>builder · designer · tester]
-    W --> R[Code, docs and results]
-    SF --> R
+    U -- "UI work" --> UI[ui-pipeline<br/>design and build screens]
+    SF --> R[Code, docs and results]
+    UI --> R
     R --> NT[session-flow notes<br/>roll up to one note per job]
-    R -. "only on request" .-> SC[session-closeout<br/>handoff note and board]
 ```
-
-`project-prep` plans and `objective-sessions` runs. Neither calls the other's mode back, so they can't loop.
 
 ## Plugins
 
@@ -58,14 +49,14 @@ The older `session-flow-buttons` mod was folded into this plugin and removed fro
 
 1. Copy the skills you want into your personal skills folder (available in every project):
    ```bash
-   cp -RL skills/project-prep skills/objective-sessions skills/ui-pipeline skills/session-closeout ~/.claude/skills/
+   cp -RL skills/ui-pipeline ~/.claude/skills/
    ```
    Or copy them into one project's `.claude/skills/` folder, to use them only there.
    For session-flow, install the plugin (see [Plugins](#plugins)); to copy it by hand, follow [its README](plugins/session-flow/README.md#by-hand-skill-only).
 2. Start a new Claude Code session. Skills load when a session starts.
 3. Optional: add a **Skill setup** section to your `~/.claude/CLAUDE.md` (see below).
 
-Skills are invoked automatically when your request matches their description, or by name, e.g. `/project-prep`.
+Skills are invoked automatically when your request matches their description, or by name, e.g. `/ui-pipeline`.
 
 ## Configuration (optional)
 
@@ -73,22 +64,18 @@ The skills work with no configuration. (session-flow has its own settings, in `~
 
 ```markdown
 ## Skill setup
-- Projects folders: work → `~/code/work/<name>`, personal → `~/code/personal/<name>`
-- Subagents-only folders: `~/code/work` (never start background sessions here)
 - Playwright Python: `~/.claude/venvs/playwright/bin/python`
 - Design systems folder: `~/.claude/design-systems`
 ```
 
 | Setting | Used by | Default |
 |---|---|---|
-| Projects folders | project-prep, session-closeout | the current directory |
-| Subagents-only folders | project-prep, objective-sessions | none |
-| Playwright Python | ui-pipeline, project-prep (UI projects) | `~/.claude/venvs/playwright/bin/python` |
+| Playwright Python | ui-pipeline | `~/.claude/venvs/playwright/bin/python` |
 | Design systems folder | ui-pipeline | `~/.claude/design-systems` |
 
 ## Requirements
 
-- Claude Code with skills, subagents and (for the sessions run style) background sessions: `claude --bg`, `claude agents`, `claude attach`.
+- Claude Code with skills and plugins.
 - `git` for code projects.
 - **ui-pipeline** also needs these skills or plugins installed: `ui-ux-pro-max`, `frontend-design`, `impeccable`, `baseline-ui`, `web-design-guidelines` and `webapp-testing`, plus Python with Playwright and Chromium:
   ```bash
@@ -98,16 +85,11 @@ The skills work with no configuration. (session-flow has its own settings, in `~
   ```
   A missing stage skill is skipped and reported, not fatal.
 - **session-flow** needs `python3` (3.8+). New chats open in iTerm2 or as printed commands; in the desktop app, the band's buttons do the steps. macOS fully; Linux and WSL with printed commands; native Windows untested. See [its README](plugins/session-flow/README.md).
-- **project-prep** works best with Claude Code's built-in `code-review` and `security-review` skills, and the `claude-api` skill for Claude API or Managed Agents projects.
 
 ## Docs
 
-- [project-prep](skills/project-prep/README.md)
-- [objective-sessions](skills/objective-sessions/README.md)
 - [ui-pipeline](skills/ui-pipeline/README.md)
 - [session-flow](plugins/session-flow/skills/session-flow/README.md) and its [plugin README](plugins/session-flow/README.md)
-- [session-closeout](skills/session-closeout/README.md)
-- [Review: project-agnostic check and edge cases](skills/REVIEW.md)
 
 Each skill's Mermaid diagram source sits in its folder as `diagram.mmd`; the overview is [overview.mmd](overview.mmd). GitHub renders them inline.
 
@@ -115,15 +97,8 @@ Each skill's Mermaid diagram source sits in its folder as `diagram.mmd`; the ove
 
 | Skill | Tested |
 |---|---|
-| project-prep | Planning tested end to end on a sample project (interview answered with defaults); build mode tested through objective-sessions |
-| objective-sessions | Sessions mode tested: 3 unit sessions (2 parallel), merges, early questions, NEEDS_INPUT inbox and resume. Subagents mode tested (parallel units, NEEDS_INPUT, resume by agent ID); the Desktop app with a subagents-only folder is still to be checked |
 | ui-pipeline | In use; not re-tested after the setup paths were made generic |
 | session-flow | `test_flow.sh`: 327 checks (order rules, refusals, gist, roll-up, relay and stale handoffs, token hook, settings, both openers, the lock, doctor incl. the benAI mods warning). `claude plugin test`: 44 checks of the band (flow step, context meter) and the pane's tabs (Task, All jobs, Settings). `claude plugin validate`: passes. Fresh-user install (empty config, plugin from the marketplace, `flow doctor`, a full job with FLOW_DRY and with the print opener, a subtask relayed twice) passed. Live runs in iTerm2 and Terminal.app passed. tmux: covered by `test_flow.sh` only (not installed here). Desktop app: tested by hand |
-| session-closeout | In use |
-
-## Credits
-
-`project-prep` draws on OpenAI's [A practical guide to building AI agents](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/), Anthropic's [Building effective agents](https://www.anthropic.com/research/building-effective-agents), The Pragmatic Engineer's [How OpenAI builds software with a "software factory"](https://newsletter.pragmaticengineer.com/p/openai-software-factory), and the Claude Managed Agents docs. Summaries are in `skills/project-prep/references/agent-guide.md`.
 
 ## License
 

@@ -4,7 +4,7 @@ A job is **big** if it has more than one module, may pass 350K, or holds choices
 
 ## Plan (with the user)
 1. Analyse the whole project first (code, specs, data). Write the architecture and the module list in run order, each with what it delivers and what it depends on.
-2. Take the next 1 to 3 modules. Finding the hidden parts and corner cases is your job: bring them as questions, each with a recommended answer, together in one message with the goal, done-when, subtask list and main assumptions. Use the grilling skill, and project-prep for a new project.
+2. Take the next 1 to 3 modules. Finding the hidden parts and corner cases is your job: bring them as questions, each with a recommended answer, together in one message with the goal, done-when, subtask list and main assumptions. Use the grilling skill if installed (mattpocock-skills).
 3. After the reply, write each module's outline to `specs/modules/<n>-<name>.md`: design, tasks, corner cases, done-when, tests, decisions. `flow add` one subtask per module, its Task naming that file. Then don't ask again about these modules.
 4. After each module, check the later outlines against what was really built and fix them; record each change under "Decisions".
 
