@@ -11,7 +11,7 @@ permissions:
 jobs:
   session-flow:
     # The opener tests drive iTerm2 through osascript in dry-run mode, so they need macOS.
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
