@@ -1,0 +1,22 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  session-flow:
+    # The opener tests drive iTerm2 through osascript in dry-run mode, so they need macOS.
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run session-flow tests
+        run: bash plugins/session-flow/skills/session-flow/scripts/test_flow.sh
