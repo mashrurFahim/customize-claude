@@ -1,11 +1,11 @@
 ---
 name: session-flow
-description: Job notes and one-at-a-time sessions for work that edits files or needs more than one session. Each job gets a note at <project>/.session-flow-note/<job>/NOTE.md; big jobs split into subtasks, each in its own new session; sessions hand off at the token limit. Use when a new project, module or change is started, when a message says "Run the session-flow skill", when a job starts, splits or needs a fix, when a session's work is done, or when a hook reports the token limit; or /session-flow.
+description: Job notes and one-at-a-time sessions for work that spans more than one session. Each job gets a note at <project>/.session-flow-note/<job>/NOTE.md; big jobs split into subtasks, each in its own new session; sessions hand off at the token limit. Use when a new project or module is started, when a big change needs planning or splitting, when a message says "Run the session-flow skill", when a hook reports the token limit, when the user asks to close out or wrap up a chat, or /session-flow. Not for a question, a small edit or a fix that one session can finish.
 ---
 
 # Session flow
 
-A job is work that edits files or needs more than one session. A quick question or a few-line answer needs no note. Steps run **one at a time, in order**. `flow` means `python3 <this skill's folder>/scripts/flow.py`; it makes every "what next" decision (which session opens, when a parent rolls up, who hands off). Never open or delete sessions any other way.
+A job is work that spans more than one session, or a new project or module. A question, a small edit or a fix one session can finish needs no note: just do it. Steps run **one at a time, in order**. `flow` means `python3 <this skill's folder>/scripts/flow.py`; it makes every "what next" decision (which session opens, when a parent rolls up, who hands off). Never open or delete sessions any other way.
 
 Rare details (openers, desktop steps, every command, settings, the pane, hooks): read `reference.md` **only when you need one**.
 
@@ -28,12 +28,12 @@ Types: feature (`feat`), fix, improve, enhance, refactor, docs, test, perf, styl
 
 | Kind | Sign | Route |
 |---|---|---|
-| New project | empty or missing folder, or the user wants to create one | plan with the `project-prep` skill if there is one, and `big-jobs.md`; the user approves the plan document; build module by module |
+| New project | empty or missing folder, or the user wants to create one | grill with the `grilling` skill (and `domain-modeling` for docs, from mattpocock-skills) if installed, plan with `big-jobs.md`; the user approves the plan document; build module by module |
 | New module | a new area in an existing project | read what exists, plan that module (`big-jobs.md`), then build |
 | Change to a module | existing behaviour | a short outline in Task, then build (big: `big-jobs.md`) |
 | Small fix or question | a few lines, or no file change | just do it, no planning |
 
-`project-prep` does the asking and the specs for a new project; how chats, subtasks and runs work stays as this skill says, not its build mode.
+How chats, subtasks and runs work stays as this skill says, whatever skill did the asking.
 2. Write the goal and a checkable done-when yourself from the ask and the code. A big job is planned first (`big-jobs.md`). Otherwise grill (the grilling skill) only if the user asks, or the goal itself can't be worked out.
 3. Pick the type yourself (feature, fix, improvement, enhancement; the rest under "other").
 4. Desktop app only (the terminal has no sidebar): file this job's chats in a sidebar section named after the job, without asking. Create it with `mcp__ccd_sidebar__create_section`, add `--section <id>` below, and file this chat with `mcp__ccd_sidebar__move_sessions` (`session_ids ["self"]`). Subtask chats file themselves at claim.
@@ -77,6 +77,10 @@ At the soft limit (400K) finish the step you are on, start no new one, then hand
 2. `flow relay "<note>"`. A fresh session takes over; this one is retired. Reply in one line.
 
 A chat with no note: `flow new`, fill Task, Work and Handoff, then relay. The context meter's Hand off button does the same for a cold big chat.
+
+## 6. One-off close-out
+
+The user asks to close out or wrap up a chat that has no job note and whose work is complete (a one-off): don't create a job. Write a short farewell note to `<project root>/.session-flow-note/one-offs/YYYY-MM-DD-<short-topic>.md` with: what it was for (1 or 2 sentences), what was done (one line per piece: what, where, how), and where things are (paths). No secrets. Reply in at most 3 lines with its path. If work remains, it is not a one-off: `flow new`, fill Task, Work and Handoff, then `flow relay`.
 
 ## Rules
 

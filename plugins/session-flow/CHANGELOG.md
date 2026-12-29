@@ -2,6 +2,12 @@
 
 Details and decisions up to 1.19: [docs/history/all-in-one-design.md](docs/history/all-in-one-design.md) (the measurement scripts were removed in 2.0.0).
 
+## 2.2.0 (2026-12-28): narrower trigger, closeout folded in
+
+- The skill now triggers only for work that spans more than one session (a new project or module, a big change, a token-limit handoff, a close-out), not for every small edit.
+- One-off close-out (from the retired `session-closeout` skill): a chat with no job note and nothing left to do gets a short farewell note in `.session-flow-note/one-offs/`.
+- New projects and big jobs grill with Matt Pocock's `grilling` skill (mattpocock-skills) when installed, instead of `project-prep`, which was removed from this repo along with `objective-sessions`.
+
 ## 2.1.0 (2026-12-24): plan-first big jobs, hands-off runs, 5.6 models
 
 - Opus and Sonnet are now 5.6 in suggestions, the pane and the desktop model line (`claude-opus-5-6`, `claude-sonnet-5-6`); Haiku stays 5.5.

@@ -1,12 +1,8 @@
 flowchart LR
-    U([You: an idea or objective]) --> PP[project-prep<br/>plan the project]
+    U([You: an idea or objective]) -. "optional: grill first" .-> G[grilling<br/>mattpocock-skills]
+    G --> SF
     U --> SF[session-flow<br/>one job, steps in order]
-    U -. "only on request: parallel" .-> OS[objective-sessions<br/>parallel sessions]
-    PP -- "build mode, sessions run style" --> OS
-    OS -- "new project? plan it first" --> PP
-    PP -- "UI projects" --> UI[ui-pipeline<br/>design and build screens]
-    OS -- "one per sub task" --> W[Sessions or subagents<br/>builder · designer · tester]
-    W --> R[Code, docs and results]
-    SF --> R
+    U -- "UI work" --> UI[ui-pipeline<br/>design and build screens]
+    SF --> R[Code, docs and results]
+    UI --> R
     R --> NT[session-flow notes<br/>roll up to one note per job]
-    R -. "only on request" .-> SC[session-closeout<br/>handoff note and board]

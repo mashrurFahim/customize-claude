@@ -201,7 +201,8 @@ $FLOW auto "$A1" on >/dev/null; grep -q "^auto: on" "$AR" && ok "auto: set on th
 out=$($FLOW split "$AR" 2>&1); echo "$out" | grep -q "HANDS-OFF" && ! echo "$out" | grep -q "MANUAL STEP" && ok "auto: split opens no new chat" || bad "auto split: $out"
 CLAUDE_CODE_SESSION_ID=$HS $FLOW claim "$A1" >/dev/null
 echo '{"type":"assistant","message":{"usage":{"input_tokens":460000}}}' > "$TR"
-[ -z "$(echo "{\"session_id\":\"$HS\",\"transcript_path\":\"$TR\",\"cwd\":\"$T/auto\"}" | $FLOW hook-stop)" ] && ok "auto: no handoff asked" || bad "auto: hook"
+out=$(echo "{\"session_id\":\"$HS\",\"transcript_path\":\"$TR\",\"cwd\":\"$T/auto\"}" | $FLOW hook-stop)
+[ -z "$out" ] && ok "auto: no handoff asked" || bad "auto hook: $out"
 $FLOW write "$A1" Result done >/dev/null; out=$(CLAUDE_CODE_SESSION_ID=$HS $FLOW finish "$A1" 2>&1)
 echo "$out" | grep -q "flow claim" && ! echo "$out" | grep -qE "MANUAL STEP|delete this chat" && ok "auto: finish goes on in the same chat" || bad "auto finish: $out"
 CLAUDE_CODE_SESSION_ID=$HS $FLOW claim "$A2" >/dev/null; $FLOW write "$A2" Result done >/dev/null; CLAUDE_CODE_SESSION_ID=$HS $FLOW finish "$A2" >/dev/null 2>&1
