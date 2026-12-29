@@ -1,11 +1,12 @@
 # Claude Code skills: idea → plan → build → handoff
 
-Two [Claude Code](https://code.claude.com/docs) customizations that work alone or together: one runs every multi-session job as an ordered chain of sessions with one note per job, the other builds good-looking interfaces. For interviewing, specs and tickets, use [Matt Pocock's skills](https://github.com/mattpocock/skills) (`mattpocock-skills` in the official plugin directory); session-flow uses its `grilling` skill when it is installed.
+Three [Claude Code](https://code.claude.com/docs) customizations that work alone or together: one runs every multi-session job as an ordered chain of sessions with one note per job, one builds good-looking interfaces, and one tells any project's story month by month. For interviewing, specs and tickets, use [Matt Pocock's skills](https://github.com/mattpocock/skills) (`mattpocock-skills` in the official plugin directory); session-flow uses its `grilling` skill when it is installed.
 
 | Skill | What it does | Use it when you say… |
 |---|---|---|
 | [ui-pipeline](skills/ui-pipeline/README.md) | Builds or redesigns an app's interface in one ordered, low-token run, from brief to design system to browser-checked pages | "build me an app", "redesign this UI" |
 | [session-flow](plugins/session-flow/skills/session-flow/README.md) | Runs every multi-session job in one fixed order: a note per job, one session at a time, a parent waits for its subtasks, a handoff at the token limit, finished chats retired, and every result rolled up into one note per job. A plugin, for the terminal and the desktop app | "start a new job", "split this up", "close out this chat" |
+| [project-timeline](plugins/project-timeline/skills/project-timeline/README.md) | Tells any project's story month by month, from its first day to today or to its end: size, screens and plain sentences, in the chat, as a note or as a PDF. Read-only and offline | "project timeline", "project timeline as a PDF" |
 
 ## Folder layout
 
@@ -19,7 +20,7 @@ customize-claude/
 └── connectors/    one folder per custom connector (MCP server)
 ```
 
-A hook, mod, slash command or subagent is never a top-level folder: it ships inside the plugin it belongs to. `skills/session-flow` is a link to the skill inside the session-flow plugin, so it can still be copied by hand.
+A hook, mod, slash command or subagent is never a top-level folder: it ships inside the plugin it belongs to. `skills/session-flow` and `skills/project-timeline` are links to the skills inside their plugins, so they can still be copied by hand.
 
 ## How they fit together
 
@@ -32,6 +33,7 @@ flowchart LR
     SF --> R[Code, docs and results]
     UI --> R
     R --> NT[session-flow notes<br/>roll up to one note per job]
+    R -- "look back" --> PT[project-timeline<br/>month-by-month story]
 ```
 
 ## Plugins
@@ -41,6 +43,12 @@ flowchart LR
 ```
 /plugin marketplace add mashrurFahim/customize-claude
 /plugin install session-flow@customize-claude
+```
+
+[project-timeline](plugins/project-timeline/skills/project-timeline/README.md) is a plugin with one skill, so it installs in one step:
+
+```
+/plugin install project-timeline@customize-claude
 ```
 
 The older `session-flow-buttons` mod was folded into this plugin and removed from the marketplace. If you still have it, run `/plugin uninstall session-flow-buttons@customize-claude`.
@@ -84,12 +92,14 @@ The skills work with no configuration. (session-flow has its own settings, in `~
   ~/.claude/venvs/playwright/bin/playwright install chromium
   ```
   A missing stage skill is skipped and reported, not fatal.
+- **project-timeline** needs `python3` (3.9+), and Chrome, Chromium, Edge or Brave for PDFs.
 - **session-flow** needs `python3` (3.8+). New chats open in iTerm2 or as printed commands; in the desktop app, the band's buttons do the steps. macOS fully; Linux and WSL with printed commands; native Windows untested. See [its README](plugins/session-flow/README.md).
 
 ## Docs
 
 - [ui-pipeline](skills/ui-pipeline/README.md)
 - [session-flow](plugins/session-flow/skills/session-flow/README.md) and its [plugin README](plugins/session-flow/README.md)
+- [project-timeline](plugins/project-timeline/skills/project-timeline/README.md)
 
 Each skill's Mermaid diagram source sits in its folder as `diagram.mmd`; the overview is [overview.mmd](overview.mmd). GitHub renders them inline.
 
@@ -99,6 +109,7 @@ Each skill's Mermaid diagram source sits in its folder as `diagram.mmd`; the ove
 |---|---|
 | ui-pipeline | In use; not re-tested after the setup paths were made generic |
 | session-flow | `test_flow.sh`: 327 checks (order rules, refusals, gist, roll-up, relay and stale handoffs, token hook, settings, both openers, the lock, doctor incl. the benAI mods warning). `claude plugin test`: 44 checks of the band (flow step, context meter) and the pane's tabs (Task, All jobs, Settings). `claude plugin validate`: passes. Fresh-user install (empty config, plugin from the marketplace, `flow doctor`, a full job with FLOW_DRY and with the print opener, a subtask relayed twice) passed. Live runs in iTerm2 and Terminal.app passed. tmux: covered by `test_flow.sh` only (not installed here). Desktop app: tested by hand |
+| project-timeline | `test_timeline.py`: 25 tests, on Python 3.9 and 3.14. Tried on 8 real projects (web, Android, WordPress, no git). One fresh-session run from the words "project timeline" passed. PDF tested on macOS with Chrome; Windows and Linux untested |
 
 ## License
 

@@ -1,0 +1,10 @@
+{
+  "name": "project-timeline",
+  "version": "1.0.0",
+  "description": "Say \"project timeline\" in any project and get its whole story month by month, from the first day to today, in the chat, as a note or as a PDF. Read-only and offline",
+  "author": {
+    "name": "mashrurFahim"
+  },
+  "license": "MIT",
+  "keywords": ["timeline", "history", "progress", "report", "git"]
+}

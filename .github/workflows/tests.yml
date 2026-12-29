@@ -20,3 +20,14 @@ jobs:
           python-version: "3.12"
       - name: Run session-flow tests
         run: bash plugins/session-flow/skills/session-flow/scripts/test_flow.sh
+
+  project-timeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run project-timeline tests
+        run: python plugins/project-timeline/skills/project-timeline/scripts/test_timeline.py

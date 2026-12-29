@@ -10,6 +10,12 @@
       "source": "./plugins/session-flow",
       "description": "One job per chat, with notes that roll up: subtasks run one at a time in fresh sessions, chats hand off at the token limit, and a band above the prompt does any step it can't do by itself. Works in the terminal (iTerm2 or printed commands) and the desktop app.",
       "version": "2.2.0"
+    },
+    {
+      "name": "project-timeline",
+      "source": "./plugins/project-timeline",
+      "description": "Say \"project timeline\" in any project and get its whole story month by month, from the first day to today, in the chat, as a note or as a PDF. Read-only and offline.",
+      "version": "1.0.0"
     }
   ]
 }
