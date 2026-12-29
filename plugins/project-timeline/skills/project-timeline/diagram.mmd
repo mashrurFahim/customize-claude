@@ -1,0 +1,8 @@
+flowchart LR
+    U(["“project timeline”"]) --> C[Collect<br/>timeline.py · read-only]
+    C -- "has git" --> G[Month-end snapshots<br/>size · screens · what was added]
+    C -- "no git" --> D[File dates<br/>marked as a rough outline]
+    G --> S[Claude writes<br/>1 to 3 sentences a month]
+    D --> S
+    S --> R[Report<br/>numbers added by the script]
+    R --> O([Chat table · note · PDF])
