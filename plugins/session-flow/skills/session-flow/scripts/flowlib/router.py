@@ -51,6 +51,17 @@ def specified(task):
 
 
 BUILDING = ("feature", "enhance", "improve", "fix", "refactor", "perf", "other", "")
+# A 'build' step is build tooling (deps, bundler, packaging), unless its Task asks for a part of
+# the product: 'Build module 1 ...', 'Implement the login page'. 'Build the app' alone may be
+# packaging, so 'app' does not count.
+CODING_BUILD = re.compile(r"\b(?:build|implement|develop|create|code)\s+(?:(?!(?:for|and|of|to|in|with|from|script|config)\b)[\w'-]+\s+){0,4}?"
+                          r"(?:modules?|features?|pages?|screens?|components?|forms?|endpoints?|api|"
+                          r"backend|frontend|website|site|ui)\b", re.I)
+
+
+def coding_build(ttype, task):
+    """True for a 'build' step whose Task is really writing code."""
+    return ttype == "build" and bool(CODING_BUILD.search(plain_words(task)))
 
 
 def guess_size(task, ttype=""):
@@ -64,7 +75,7 @@ def guess_size(task, ttype=""):
         return "L"
     if SMALL_WORDS.search(words):
         return "S"
-    if ttype in BUILDING or not n:
+    if ttype in BUILDING or coding_build(ttype, task) or not n:
         return "M"
     return "S" if n < 160 else "M"
 
@@ -72,7 +83,8 @@ def guess_size(task, ttype=""):
 def suggest(ttype, task, size=""):
     """(model, effort, size, why) the router suggests for a note. A building Task of size M that
     is specified (files named, 'done when') goes to Sonnet: the planning was done by whoever
-    wrote it; a vague one stays on Opus."""
+    wrote it; a vague one stays on Opus. A 'build' step that is really coding goes to Sonnet
+    too, unless it is size S."""
     size = size if size in SIZES else guess_size(task, ttype)
     label = TYPES.get(ttype, ttype) or "task"
     if ttype in BUILDING and DESIGN_WORDS.search(plain_words(task)):
@@ -80,6 +92,8 @@ def suggest(ttype, task, size=""):
         return model, effort, size, f"{label}, design, {size}"
     if ttype in BUILDING and size == "M" and specified(task):
         return "sonnet", "medium", size, f"{label}, M, specified"
+    if size != "S" and coding_build(ttype, task):
+        return "sonnet", "medium", size, f"{label}, coding, {size}"
     model, effort = ROUTES.get(ttype, _BUILD)[SIZES.index(size)]
     return model, effort, size, f"{label}, {size}"
 

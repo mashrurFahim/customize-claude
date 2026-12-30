@@ -2,6 +2,10 @@
 
 Details and decisions up to 1.19: [docs/history/all-in-one-design.md](docs/history/all-in-one-design.md) (the measurement scripts were removed in 2.0.0).
 
+## 2.2.1 (2026-12-30): coding build steps go to Sonnet
+
+- Router: a `build` step whose Task is really coding (it asks to build, implement or create a module, page, feature, API …) is suggested Sonnet · medium instead of Haiku, and is never guessed size S for being short. Build tooling (deps, bundler, packaging) stays on Haiku.
+
 ## 2.2.0 (2026-12-28): narrower trigger, closeout folded in
 
 - The skill now triggers only for work that spans more than one session (a new project or module, a big change, a token-limit handoff, a close-out), not for every small edit.

@@ -22,12 +22,13 @@ flow.py **suggests** a model and effort for every note, and the user picks. `flo
 
 Size: `S` (a rename, a typo, a few lines), `M` (one feature part, a few files, tests), `L` (design, several modules, an unclear cause, security). flow.py guesses it from the work the Task asks for, not its length: hard-work words (debug, security, migrate, root cause …) or 4+ numbered parts `(1) (2) (3) (4)` make `L`, small-work words make `S`; paths, file names and references to a written design (`Design: docs/x.md`, "the design doc") are ignored. A Task of a building type (feature, fix, improve, enhance, refactor, perf) is never `S` for being short. A building Task of size `M` that is **specified** (it names files and says "done when", as `flow add` Tasks do) is suggested Sonnet · medium (`feat, M, specified`): the planning was done by the chat that wrote it; a vague one stays on Opus. `--size S|M|L` sets the size. Size picks a model for one chat; it is no reason to split: even `L` is one subtask when it fits in one session.
 
-Three roles: **Opus plans** (design, architecture, audit, vague or large work), **Sonnet builds** code (feature, fix, refactor, perf, test; a Sonnet chat on these types starts with `--advisor opus` in a terminal, and in the desktop app the MANUAL STEP adds "type /advisor opus"), **Haiku** does size S of any type and docs, style, chore, ci, build (and runs the subagents of a terminal flow chat via `CLAUDE_CODE_SUBAGENT_MODEL=haiku`).
+Three roles: **Opus plans** (design, architecture, audit, vague or large work), **Sonnet builds** code (feature, fix, refactor, perf, test; a Sonnet chat on these types starts with `--advisor opus` in a terminal, and in the desktop app the MANUAL STEP adds "type /advisor opus"), **Haiku** does size S of any type and docs, style, chore, ci, build tooling (and runs the subagents of a terminal flow chat via `CLAUDE_CODE_SUBAGENT_MODEL=haiku`).
 
 | Type | S | M | L |
 |---|---|---|---|
 | feat, enhance, improve, fix, refactor, perf, other | Haiku · medium | Opus · medium (Sonnet · medium when specified) | Opus · medium |
 | docs, style, chore, ci, build | Haiku · medium | Haiku · medium | Sonnet · medium |
+| build whose Task is really coding ("Build module 1 …", "Implement the login page") | Haiku · medium | Sonnet · medium | Sonnet · medium |
 | test | Haiku · medium | Sonnet · medium | Opus · medium |
 | revert | Haiku · low | Sonnet · low | Sonnet · medium |
 | a building type whose Task says design, architecture or audit | Opus · medium | Opus · medium | Opus · medium |

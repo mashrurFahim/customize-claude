@@ -780,6 +780,10 @@ python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow; t='Change src/
 python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow as f
 assert f.suggest('ci', 'Fix the pipeline file x.yml. Done when green.', 'M')[:2] == ('haiku', 'medium')
 assert f.suggest('build', 'Bump deps in a/b.json. Done when it builds.', 'M')[:2] == ('haiku', 'medium')
+assert f.suggest('build', 'Build module 1 exactly as specs/modules/1-base.md: the approved mock-up as a Vite project, tests, private repo.') == ('sonnet', 'medium', 'M', 'build, coding, M')
+assert f.suggest('build', 'Implement the login page.')[:3] == ('sonnet', 'medium', 'M')
+assert f.suggest('build', 'Build module 2.', 'S')[:2] == ('haiku', 'medium')
+for t in ('Build the app for release and sign it.', 'Create a build script for the site.', 'Build and deploy the site to Vercel.', 'Fix the bundler config for the API module.', 'Move the build to Vite 7. Done when every page builds.'): assert f.suggest('build', t, 'M')[:2] == ('haiku', 'medium'), t
 assert f.suggest('feature', 'x', 'S')[:2] == ('haiku', 'medium')
 assert f.suggest('feature', 'x', 'L')[:2] == ('opus', 'medium')
 assert [f.advisor_for(m, t) for m, t in (('sonnet','feature'),('sonnet','fix'),('sonnet','refactor'),('sonnet','perf'),('sonnet','test'))] == ['opus']*5
