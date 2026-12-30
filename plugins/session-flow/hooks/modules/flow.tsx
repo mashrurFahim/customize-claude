@@ -17,7 +17,7 @@ import type { SlotEvent, SlotUi } from '../band/slots'
 // - In the desktop app, Start opens claude://code/new?folder=&q= (a new chat, first
 //   message filled in).
 // - Model picker: a start step shows the model and effort the next chat starts with (the
-//   router's suggestion, or the user's pick) with Opus / Sonnet / Haiku and an effort cycle.
+//   router's suggestion, or the user's pick) with Opus / Sonnet and an effort cycle.
 //   A press runs `flow.py model <note> ...`, which stores the pick in the note; the opener
 //   then passes --model/--effort. The desktop app's new-chat link can't carry a model, so
 //   there the first message has a "Model: switch this chat to ..." line and the new chat

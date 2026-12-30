@@ -24,7 +24,7 @@ import { ACCENT, BAD, GOOD, INFO, PANE, TITLE, arr, clip, num, obj, plural, str,
 //   claude://code/new?folder=&q= with the first message filled in.
 // - Open note: the NOTE.md in its default app.
 // - Model: a note that is not done shows the model and effort its next chat starts with (the
-//   router's suggestion, or the user's pick) and Opus / Sonnet / Haiku / effort / Suggested
+//   router's suggestion, or the user's pick) and Opus / Sonnet / effort / Suggested
 //   buttons, which run `flow.py model <note> ...`. The router never picks by itself.
 // Each feature has its own section, '[A1] <feature> · YYYY-MM-DD' (its task code and start
 // date), with the mother session and its subtasks nested below; a job of any other type (a

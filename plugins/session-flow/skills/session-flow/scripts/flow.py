@@ -19,9 +19,9 @@ Every "what runs next" decision is made here, never by Claude, so the order is a
         --blocked-by: the earlier subtasks (their numbers) it needs; split lists it.
         With no --type it takes the root's type (a feature's subtasks are "feat[A1.1]:").
         A done note takes any type but feature (a fix, an improvement ...); it stays done.
-        --size S|M|L, --model opus|sonnet|haiku|<id> and --effort low..max: see `model`.
+        --plan: this step itself plans or is complex (Opus). --model opus|sonnet|<id> and --effort low..max: see `model`.
   flow.py model <note> [<model>] [<effort>] | model <note> suggested | model <note> --json
-        Model router. Every note gets a suggested model and effort from its type and size
+        Model router. Every note gets a suggested model and effort from its role
         ("suggested:" header; add/new print it). A pick ("model:", "effort:") overrides it
         until a chat opens on the note; start and relay open it with --model/--effort. With
         no words: show it. "suggested" drops the pick. The router never picks by itself.

@@ -11,32 +11,29 @@ def opt(args, name):
     return ""
 
 
-def model_opts(args, ttype, task):
-    """--size, --model and --effort of new/add -> header fields {model, effort, suggested}."""
-    size, model, effort = opt(args, "--size").upper(), opt(args, "--model").lower(), opt(args, "--effort").lower()
-    if size and size not in SIZES:
-        die("--size must be S, M or L", 2)
+def model_opts(args, ttype, plans):
+    """--model and --effort of new/add -> header fields {model, effort, suggested}."""
+    model, effort = opt(args, "--model").lower(), opt(args, "--effort").lower()
     if model and not valid_model(model):
-        die("--model must be opus, sonnet, haiku or a full model id (claude-...)", 2)
+        die("--model must be opus, sonnet or a full model id (claude-...)", 2)
     if effort and effort not in EFFORTS:
         die(f"--effort must be one of {', '.join(EFFORTS)}", 2)
     sug = ""
     if cfg()["router"]:
-        m, e, _, why = suggest(ttype, task, size)
-        sug = suggested_header(m, e, why)
+        sug = suggested_header(*suggest(ttype, plans))
     return {"model": model, "effort": effort, "suggested": sug}
 
 
 def cmd_new(args):
     if len(args) < 2:
         die(f"usage: new <project-root> <job name> --type {TYPE_LIST} [--task TEXT] "
-            "[--size S|M|L] [--model M] [--effort E] [--section ID]", 2)
+            "[--model M] [--effort E] [--section ID]", 2)
     folder, job = os.path.abspath(args[0]), args[1]
     task = opt(args, "--task")
     ttype = task_type(opt(args, "--type"))
     if not ttype:
         die(f"new needs --type: one of {', '.join(TYPES)} (ask the user which one it is)", 2)
-    mo = model_opts(args, ttype, task)
+    mo = model_opts(args, ttype, True)
     if not os.path.isdir(folder):
         die(f"no such folder: {folder}", 2)
     nr = cfg()["note_root"]
@@ -107,7 +104,7 @@ def cmd_claim(args):
 def cmd_add(args):
     if len(args) < 2:
         die(f"usage: add <note> <subtask name> [--type {TYPE_LIST}] [--task TEXT] "
-            "[--blocked-by N[,N]] [--size S|M|L] [--model M] [--effort E]", 2)
+            "[--blocked-by N[,N]] [--plan] [--model M] [--effort E]", 2)
     task = opt(args, "--task")
     blocked_raw = opt(args, "--blocked-by")
     raw = opt(args, "--type")
@@ -130,7 +127,7 @@ def cmd_add(args):
                 "No subtask goes below it: do this work inside that note's chat as to-do items "
                 "(or, if it is a fix to finished work, add it on the parent note).", 1)
         ttype = ttype or n.root().ttype()
-        mo = model_opts(args, ttype, task)
+        mo = model_opts(args, ttype, "--plan" in args)
         nums = [int(os.path.basename(c.dir).split("-", 1)[0]) for c in n.children()]
         num = (max(nums) + 1) if nums else 1
         blocked = blocked_by(blocked_raw, nums)
@@ -192,7 +189,7 @@ def cmd_section(args):
 
 def cmd_model(args):
     """Show or change the model and effort a note's next chat starts with."""
-    usage = ("usage: model <note> [opus|sonnet|haiku|claude-...] [low|medium|high|xhigh|max] "
+    usage = ("usage: model <note> [opus|sonnet|claude-...] [low|medium|high|xhigh|max] "
              "| model <note> suggested | model <note> --json")
     if not args:
         die(usage, 2)
@@ -625,15 +622,13 @@ def cmd_start(args):
         model, effort, how = note_pick(n.meta)
         prompt = start_prompt(n, "start", model, effort)
     model, effort, how = note_pick(n.meta)
-    adv = advisor_for(model, n.meta.get("type", "")) if cfg()["router"] else ""
     step = {"title": n.title(), "name": n.session_name(), "folder": folder, "prompt": prompt}
     if model:
-        step.update(model=model, effort=effort, how=how, advisor=adv)
+        step.update(model=model, effort=effort, how=how)
     print("STEP " + json.dumps(step))
     one = prompt.replace("\n", " ")
     print(f"MANUAL STEP for the user: start a new Claude chat in {folder} and send: {one}\n"
           + (f"(The chat switches itself to {pick_text(model, effort)} first, only if it isn't already on it; approve if the app asks.)\n" if model else "")
-          + (f"MANUAL: then type /advisor {adv} in that chat (the app cannot turn the advisor on by itself).\n" if adv else "")
           + f"(In a terminal: cd {sq(folder)} && claude --name {sq(n.session_name())}{pick_flags(n.meta)} {sq(one)})")
     sys.exit(3)
 

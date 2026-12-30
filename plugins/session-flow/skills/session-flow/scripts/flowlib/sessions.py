@@ -169,7 +169,7 @@ def focus_tab(ref):
     return bool(tid) and IS_MAC and osa("iterm-focus", tid) in ("ok", "dry")
 
 
-def claude_cmd(prompt_file, session_id="", resume="", name="", model="", effort="", advisor=""):
+def claude_cmd(prompt_file, session_id="", resume="", name="", model="", effort=""):
     flag = f"--resume {resume}" if resume else f"--session-id {session_id}"
     if name:
         flag += f" --name {sq(name)}"
@@ -177,10 +177,7 @@ def claude_cmd(prompt_file, session_id="", resume="", name="", model="", effort=
         flag += f" --model {sq(model)}"
     if effort:
         flag += f" --effort {sq(effort)}"
-    if advisor:
-        flag += f" --advisor {sq(advisor)}"
-    env = f"CLAUDE_CODE_SUBAGENT_MODEL={SUBAGENT_MODEL} " if cfg()["router"] else ""
-    return f"{env}claude {flag} \"$(cat {sq(prompt_file)})\""
+    return f"claude {flag} \"$(cat {sq(prompt_file)})\""
 
 
 # ---------- sessions: open, retire ----------
@@ -237,7 +234,6 @@ def open_session(note, why, model="", effort=""):
         if model:
             print(f"MODEL {note.title()}: {pick_text(model, effort)} ({how})")
     folder = note.where()
-    adv = advisor_for(model, note.meta.get("type", "")) if cfg()["router"] else ""
     # A terminal chat starts with --model/--effort; a desktop chat is told in its first message.
     desk_model = mode(folder) != "terminal"
     prompt = start_prompt(note, why, *((model, effort) if desk_model else ("", "")))
@@ -249,7 +245,7 @@ def open_session(note, why, model="", effort=""):
         sid = str(uuid.uuid4())
         pf = save_prompt(sid, prompt) if not DRY else os.path.join(PROMPTS, f"{sid}.md")
         how = opener()
-        ref = open_tab(folder, claude_cmd(pf, session_id=sid, name=name, model=model, effort=effort, advisor=adv), title)
+        ref = open_tab(folder, claude_cmd(pf, session_id=sid, name=name, model=model, effort=effort), title)
         if ref:
             if not DRY:
                 note.set(session=sid, iterm=ref)
@@ -262,15 +258,13 @@ def open_session(note, why, model="", effort=""):
     step = {"kind": "start", "title": note.title(), "name": name, "folder": folder,
             "prompt": prompt, "note": note.path}
     if model:
-        step.update(model=model, effort=effort, how=how, advisor=adv)
+        step.update(model=model, effort=effort, how=how)
     offer(step)
     one = prompt.replace("\n", " ")
-    pick = (f" --model {sq(model)}" if model else "") + (f" --effort {sq(effort)}" if effort else "") \
-        + (f" --advisor {sq(adv)}" if adv else "")
+    pick = (f" --model {sq(model)}" if model else "") + (f" --effort {sq(effort)}" if effort else "")
     print("MANUAL STEP for the user: start a new Claude chat in\n"
           f"  {folder}\nand send this as the first message:\n  {one}\n"
           + (f"(The chat switches itself to {pick_text(model, effort)} first, only if it isn't already on it; approve if the app asks.)\n" if model else "")
-          + (f"MANUAL: then type /advisor {adv} in that chat (the app cannot turn the advisor on by itself).\n" if adv else "")
           + f"(In a terminal: cd {sq(folder)} && claude --name {sq(name)}{pick} {sq(one)}\n"
           " In the desktop app, the session-flow band above the prompt has a button for this.)")
     return False

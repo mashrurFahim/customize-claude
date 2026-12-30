@@ -7,7 +7,8 @@ A Claude Code plugin that keeps a job on one clear track: a note per job, one se
 - A parent waits. When its subtasks are done, `flow.py` rolls their results up into its note by itself (no model call), so the root note is the index of the whole job.
 - At 400K tokens a chat finishes its step and hands off to a fresh chat on the same note; at 450K it hands off at once. A nearly finished task is completed instead.
 - Every job has a type (feature, fix, improvement, …) and a task code (A1, A2, …). Chats are named `feat[A1]: <job>`, `feat[A1.1]: <subtask>`.
-- Each note gets a **suggested model and effort** (Opus plans, Sonnet builds code with an Opus advisor, Haiku does small steps and chores). You can pick another; it never switches by itself.
+- Each note gets a **suggested model and effort** (Opus plans and manages, Sonnet does the planned work, both at medium; Haiku only helps gather context). You can pick another; it never switches by itself.
+- It uses Claude's own skills at the right moment (`/code-review`, `/simplify`, `/security-review`, `/run`, `/init`) and an **Opus second opinion** on plans and hard choices, and says so in the chat each time.
 - Finished chats are kept; only you remove them.
 
 Works in the terminal (`claude` CLI) and the Claude desktop app.
@@ -80,7 +81,7 @@ The desktop app can't be driven from a script, so flow.py prints a **MANUAL STEP
 **Pane** (`/flow`; `/flow task`, `/flow jobs`, `/flow settings` open a tab):
 
 - **Task**: the job this chat belongs to, with this chat's to-do list under its row and its subtasks nested (this chat marked `◂ you`). A chat outside any job sees the whole tree.
-- **All jobs**: every job of the project, subtasks nested, each with a status. Press a row for **Go to chat**, **Start chat** (the next subtask only), **Open note**, and **Model** (Opus, Sonnet, Haiku, Effort, Suggested).
+- **All jobs**: every job of the project, subtasks nested, each with a status. Press a row for **Go to chat**, **Start chat** (the next subtask only), **Open note**, and **Model** (Opus, Sonnet, Effort, Suggested).
 - **Settings**: On/Off for Flow steps and Context meter, soft limit ◀ ▶, router, opener.
 
 ## Settings

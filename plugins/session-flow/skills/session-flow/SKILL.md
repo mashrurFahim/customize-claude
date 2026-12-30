@@ -21,7 +21,7 @@ Types: feature (`feat`), fix, improve, enhance, refactor, docs, test, perf, styl
 
 **"Run the session-flow skill. Your note: <path>":** run `flow claim "<note>"`. It prints the Task, Gist in, any Handoff and Children's results: that is all you need; don't read the note file or old chats. If it prints a `SIDEBAR SECTION:` line, file this chat as it says (desktop app only; skip if it fails). Then do what the message says.
 
-**A `Model: switch this chat to …` line:** the user asked for this switch by sending that line, so handle it as your very first step, alone, before the claim and before anything else (never in the same batch as `flow claim`): (1) `ToolSearch` with `select:mcp__ccd_session_mgmt__get_session,mcp__ccd_session_mgmt__set_session_model,mcp__ccd_session_mgmt__set_session_effort`; (2) `get_session` with `session_id: "self"` to read the current model and effort (a suffix like `[1m]` doesn't count as a difference); (3) call only the setter whose value differs from the line (`set_session_model` / `set_session_effort` on `"self"`). Both already match (the user may have picked them in the model menu): call no setter and say nothing about it. A refused call means the user is keeping their own choice: go on without mentioning it. Only when a call returns an error may you say "Pick <model> in the model menu" (quote the error); never say this chat can't switch without having made the call. Then go on with the claim.
+**A `Model: switch this chat to …` line:** the user asked for this switch by sending that line, so handle it as your very first step, alone, before the claim and before anything else (never in the same batch as `flow claim`): (1) `ToolSearch` with `select:mcp__ccd_session_mgmt__get_session,mcp__ccd_session_mgmt__set_session_model,mcp__ccd_session_mgmt__set_session_effort`; (2) `get_session` with `session_id: "self"` to read the current model and effort (a suffix like `[1m]`, or a newer version of the same family, doesn't count as a difference); (3) call only the setter whose value differs from the line (`set_session_model` / `set_session_effort` on `"self"`). Both already match (the user may have picked them in the model menu): call no setter and say nothing about it. If the id is not offered, use the newest one of the same family from the list the result gives. A refused call means the user is keeping their own choice: go on without mentioning it. Only when a call returns an error may you say "Pick <model> in the model menu" (quote the error); never say this chat can't switch without having made the call. Then go on with the claim.
 
 **A new job, no note yet:**
 1. Project root = the git root of the folder (else that folder). If it is another project's job, or a different job from this chat's, say so in one line and suggest a new chat in the right folder. Then pick the kind of work from the request and the folder, say it in one line, and ask only if it is truly unclear:
@@ -50,13 +50,30 @@ The user wants a finished outcome, not a back-and-forth. Settle type, naming, de
 
 ## 2. Work
 
-Do only this note's Task; log key steps and decisions in Work. Code jobs: implement, then tdd, then code-review. When done, a short retro (what to change next time) is optional. Before the first edit, estimate the context this task will need (a new chat already uses about 75K before any work). If it may pass 350K, split it into 2 or 3 subtasks first (section 3), also when this task is itself a subtask, so each finishes under the 400K limit. Otherwise don't split.
+Do only this note's Task; log key steps and decisions in Work. Use Claude's own skills and the Opus second opinion as "Claude's own tools" below says. When done, a short retro (what to change next time) is optional. Before the first edit, estimate the context this task will need (a new chat already uses about 75K before any work). If it may pass 350K, split it into 2 or 3 subtasks first (section 3), also when this task is itself a subtask, so each finishes under the 400K limit. Otherwise don't split.
+
+### Claude's own tools
+
+Run these yourself with the Skill tool at these moments, without being asked; skip one that isn't in this session's skills list, and don't run one just to tick it off.
+
+| Moment | Use |
+|---|---|
+| a new project has no `CLAUDE.md` | `/init` |
+| a code change is finished, more than a few lines | `/code-review medium`, then fix the real problems. Higher levels only when the user asks |
+| a big change, or code that grew messy | `/simplify`, before the review |
+| the change touches sign-in, permissions, payments, secrets or personal data | `/security-review` |
+| the change can be seen in a running app | `/run`, and look at it |
+| hard bug, tests first, new screens | `diagnosing-bugs`, `tdd`, `frontend-design`, if installed |
+
+**Opus second opinion** (it replaces `/advisor`, which Claude Code turns off in January 2027): start one helper agent with `model: opus` that only reads and answers, never edits. Give it the goal, the note path, the files and your plan or diff, and ask what is wrong, missing or simpler. Do it (1) in a planning chat, on a plan before the user sees it; (2) in a Sonnet chat, before committing to an approach that is costly to undo, or when the same problem has beaten you twice. Not for small or clear work. You decide what to take, and log it in Work.
+
+**Show it.** Just before each one, write one line in the chat that starts with its name: "**/code-review** · checking the sign-in change" or "**Opus second opinion** · checking the plan". In Result, add a line `Tools used:` with each and what it found.
 
 ## 3. Split into subtasks
 
 For a job too big for one session, something new and big, or a fix, revamp or sub-feature of finished work. Nests at most 3 levels (1, 1.1, 1.1.1); `flow add` refuses deeper: do that as to-do items.
 1. A subtask is a compound phase one session can finish; granular steps are its to-dos. Merge 2 or 3 small or tightly linked ones into one.
-2. In run order: `flow add "<note>" "<step>" [--type <type>] [--blocked-by <earlier numbers>] --task "<what, inputs with paths, done when>"`. Joining work (wire parts together, a final check) is the last subtask. Never pick a model yourself: show flow.py's suggestions; if the user names one, `flow model "<note>" <opus|sonnet|haiku> [effort]`.
+2. In run order: `flow add "<note>" "<step>" [--type <type>] [--blocked-by <earlier numbers>] --task "<what, inputs with paths, done when>"`. Joining work (wire parts together, a final check) is the last subtask. Models: a job's own chat is Opus, its subtasks are Sonnet, all at medium. Add `--plan` only to a subtask that itself plans, designs or manages something complex (Opus). Otherwise never pick a model yourself: show flow.py's suggestions; if the user names one, `flow model "<note>" <opus|sonnet> [effort]`. Haiku runs no chats: use it (`model: haiku`) only for a helper agent that gathers context, like reading old notes, handoffs or earlier chats, never for code, planning or decisions.
 3. Write in Work why you split. `flow split "<note>"` prints the numbered list (what each delivers, blocked by): check the sizes yourself (fix with `flow add` first), show the list and go on without asking.
 4. **Stop.** One line: "Waiting for subtasks: <names>." A later follow-up here becomes a new subtask.
 

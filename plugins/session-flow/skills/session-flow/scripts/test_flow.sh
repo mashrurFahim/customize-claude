@@ -456,7 +456,7 @@ mkdir -p "$CLAUDE_CONFIG_DIR/session-flow/pending"
 PF="$CLAUDE_CONFIG_DIR/session-flow/pending/$OS_ID.json"
 printf '{"steps":[{"kind":"start","title":"Child one","folder":"%s","prompt":"Run the session-flow skill. Your note: %s","note":"%s","id":"start-1"},{"kind":"wake","title":"root","folder":"%s","prompt":"wake","note":"%s","session":"%s","id":"wake-2"},{"kind":"delete","title":"x","id":"delete-3"}]}' "$T/os" "$OC" "$OC" "$T/os" "$OR" "$OS_ID" > "$PF"
 out=$(FLOW_MANUAL=1 $FLOW open-step start-1 --session $OS_ID 2>&1); rc=$?
-[ $rc = 3 ] && echo "$out" | grep -q "MANUAL STEP" && echo "$out" | grep -q "cd .* && claude --name 'feat\[A1.1\]: Child one' --model 'opus' --effort 'medium' 'Run the session-flow skill" && ok "open-step: manual mode exits 3 with the command (chat named, model passed)" || bad "open-step manual ($rc): $out"
+[ $rc = 3 ] && echo "$out" | grep -q "MANUAL STEP" && echo "$out" | grep -q "cd .* && claude --name 'feat\[A1.1\]: Child one' --model 'sonnet' --effort 'medium' 'Run the session-flow skill" && ok "open-step: manual mode exits 3 with the command (chat named, model passed)" || bad "open-step manual ($rc): $out"
 out=$(FLOW_DRY=0 FLOW_MANUAL=1 $FLOW open-step start-1 --session $OS_ID 2>&1)
 [ "$(python3 -c "import json; print(len(json.load(open('$PF'))['steps']))")" = 3 ] && ok "open-step: a manual step is not saved twice" || bad "open-step saved a duplicate step"
 if [ "$(uname)" = Darwin ]; then
@@ -762,45 +762,34 @@ grep -q "\*\*$C1 Old\*\*" "$CD/.session-flow-note/INDEX.md" && ok "index: jobs l
 # ---------- model router and picker (1.6.0) ----------
 MR="$T/mr"; mkdir -p "$MR"
 MJ=$(CLAUDE_CODE_SESSION_ID=16161616-1616-1616-1616-161616161616 $FLOW new "$MR" "Router job" --type feature --task "Add a login page." 2>"$T/mr.err")
-grep -q "Suggested: Opus 5.6 · medium (feat, M)" "$T/mr.err" && ok "router: new prints the suggestion on stderr" || bad "router new: $(cat "$T/mr.err")"
-has "$MJ" "suggested: opus/medium (feat, M)" "router: new stores the suggestion in the header"
+grep -q "Suggested: Opus 5.6 · medium (feat, plans)" "$T/mr.err" && ok "router: new prints the suggestion on stderr" || bad "router new: $(cat "$T/mr.err")"
+has "$MJ" "suggested: opus/medium (feat, plans)" "router: new stores the suggestion in the header"
 MD=$($FLOW add "$MJ" "Docs" --type docs --task "Fix a typo in the README." 2>"$T/mr.err")
 case "$MD" in */1-docs/NOTE.md) ok "router: add still prints only the path on stdout";; *) bad "router add stdout: $MD";; esac
-grep -q "Suggested: Haiku 5.5 · medium (docs, S)" "$T/mr.err" && ok "router: a small docs subtask is suggested Haiku · medium" || bad "router docs: $(cat "$T/mr.err")"
+grep -q "Suggested: Sonnet 5.6 · medium (docs)" "$T/mr.err" && ok "router: a docs subtask is suggested Sonnet · medium" || bad "router docs: $(cat "$T/mr.err")"
 MB=$($FLOW add "$MJ" "Store" --task "Investigate the security of the token store in src/auth/store.ts." 2>/dev/null)
-has "$MB" "suggested: opus/medium (feat, L)" "router: security work is L, Opus · medium"
-MT=$($FLOW add "$MJ" "Tests" --type test --size S 2>/dev/null)
-has "$MT" "suggested: haiku/medium (test, S)" "router: --size overrides the guess; size S is Haiku"
-MW=$($FLOW add "$MJ" "Arch" --task "Design the module layout." 2>/dev/null)
-has "$MW" "suggested: opus/medium (feat, design, L)" "router: a design step is Opus · medium"
-MS=$($FLOW add "$MJ" "Spec" --task "Design: docs/router.md (read it first). Change flow.py and pane.tsx to add the picker. Done when test_flow.sh passes." 2>/dev/null)
-has "$MS" "suggested: sonnet/medium (feat, M, specified)" "router: a specified feature part is Sonnet; a design doc to read is no design job"
-python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow; t='Change src/a.py so it works. '*60 + 'Done when tests pass.'; assert flow.suggest('feature', t)[:3] == ('sonnet', 'medium', 'M'), flow.suggest('feature', t); assert flow.guess_size('Build (1) a (2) b (3) c (4) d in src/x.py', 'feature') == 'L'" && ok "router: a long Task is not L by length; 4 parts are L" || bad "router: size by length"
-# three roles: Sonnet + Opus advisor on code, Haiku on chores/ci/build/S, Opus plans, subagents Haiku
+has "$MB" "suggested: sonnet/medium (feat)" "router: words in the Task (security, investigate) change nothing"
+MT=$($FLOW add "$MJ" "Tests" --type test 2>/dev/null)
+has "$MT" "suggested: sonnet/medium (test)" "router: a short subtask is Sonnet too"
+MW=$($FLOW add "$MJ" "Arch" --plan --task "Lay out the modules." 2>/dev/null)
+has "$MW" "suggested: opus/medium (feat, plans)" "router: --plan makes a subtask Opus"
+MS=$($FLOW add "$MJ" "Spec" --type build --task "Fix a comment in the design doc." 2>/dev/null)
+has "$MS" "suggested: sonnet/medium (build)" "router: a build subtask is Sonnet"
 python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow as f
-assert f.suggest('ci', 'Fix the pipeline file x.yml. Done when green.', 'M')[:2] == ('haiku', 'medium')
-assert f.suggest('build', 'Bump deps in a/b.json. Done when it builds.', 'M')[:2] == ('haiku', 'medium')
-assert f.suggest('build', 'Build module 1 exactly as specs/modules/1-base.md: the approved mock-up as a Vite project, tests, private repo.') == ('sonnet', 'medium', 'M', 'build, coding, M')
-assert f.suggest('build', 'Implement the login page.')[:3] == ('sonnet', 'medium', 'M')
-assert f.suggest('build', 'Build module 2.', 'S')[:2] == ('haiku', 'medium')
-for t in ('Build the app for release and sign it.', 'Create a build script for the site.', 'Build and deploy the site to Vercel.', 'Fix the bundler config for the API module.', 'Move the build to Vite 7. Done when every page builds.'): assert f.suggest('build', t, 'M')[:2] == ('haiku', 'medium'), t
-assert f.suggest('feature', 'x', 'S')[:2] == ('haiku', 'medium')
-assert f.suggest('feature', 'x', 'L')[:2] == ('opus', 'medium')
-assert [f.advisor_for(m, t) for m, t in (('sonnet','feature'),('sonnet','fix'),('sonnet','refactor'),('sonnet','perf'),('sonnet','test'))] == ['opus']*5
-assert f.advisor_for('sonnet', 'docs') == '' and f.advisor_for('haiku', 'feature') == '' and f.advisor_for('opus', 'fix') == ''" && ok "router: roles (advisor only for Sonnet on code; Haiku none; ci/build Haiku)" || bad "router roles"
-grep -q "Suggested: Sonnet 5.6 · medium + Opus 5.6 advisor (feat, M, specified)" "$T/mr.err" || true
-MA=$($FLOW add "$MJ" "Adv" --type fix --task "Change src/a.py so b works. Done when tests pass." 2>"$T/mr.err")
-grep -q "Suggested: Sonnet 5.6 · medium + Opus 5.6 advisor (fix, M, specified)" "$T/mr.err" && ok "router: add's Suggested line shows the Opus advisor on a code subtask" || bad "router advisor line: $(cat "$T/mr.err")"
-CLAUDE_CODE_ENTRYPOINT=cli python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow; c=flow.claude_cmd('/p', session_id='S', model='sonnet', effort='low', advisor='opus'); assert c.startswith('CLAUDE_CODE_SUBAGENT_MODEL=haiku claude ') and \"--advisor 'opus'\" in c, c; c=flow.claude_cmd('/p', session_id='S', model='haiku'); assert '--advisor' not in c and 'SUBAGENT_MODEL=haiku' in c" && ok "claude_cmd: --advisor and Haiku subagents (env) on a terminal chat" || bad "claude_cmd advisor"
+for t in f.TYPES: assert f.suggest(t)[:2] == ('sonnet', 'medium') and f.suggest(t, True)[:2] == ('opus', 'medium'), t
+assert f.parse_suggested('haiku/low (chore, M)') == ('sonnet', 'medium', 'chore, M')
+assert not f.valid_model('haiku') and not f.valid_model('claude-haiku-5-5') and f.valid_model('claude-opus-5-6')" && ok "router: every type is Sonnet, or Opus when it plans; no Haiku; an old Haiku note reads as Sonnet" || bad "router roles"
+$FLOW model "$MD" haiku >/dev/null 2>&1 && bad "model: haiku is refused" || ok "model: haiku is refused"
+MA=$($FLOW add "$MJ" "Adv" --type fix --task "Change src/a.py so b works. Done when tests pass." 2>/dev/null)
+CLAUDE_CODE_ENTRYPOINT=cli python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow; c=flow.claude_cmd('/p', session_id='S', model='sonnet', effort='low'); assert c.startswith('claude ') and '--advisor' not in c, c" && ok "claude_cmd: no advisor flag, no forced subagent model" || bad "claude_cmd advisor"
 MP=$($FLOW add "$MJ" "Picked" --type chore --model opus --effort high 2>/dev/null)
 grep -q "^model: opus$" "$MP" && grep -q "^effort: high$" "$MP" && ok "router: add --model/--effort stores a pick" || bad "router add pick"
 $FLOW add "$MJ" "Bad" --model gpt4 >/dev/null 2>&1 && bad "router: a bad --model is refused" || ok "router: a bad --model is refused"
 [ ! -d "$(dirname "$MJ")/8-bad" ] && ok "router: a refused add leaves no folder" || bad "router: refused add left a folder"
-python3 -c "import sys; sys.path.insert(0, '$HERE'); import flow; assert flow.suggest('docs', 'Update docs/all-in-one-design.md wording.')[:2] == ('haiku', 'medium'), flow.suggest('docs', 'Update docs/all-in-one-design.md wording.')" && ok "router: a file name is not a design word" || bad "router: file name counted as design"
-out=$($FLOW model "$MD"); echo "$out" | grep -q "Suggested: Haiku 5.5 · medium" && ok "model: shows the suggestion" || bad "model show: $out"
-out=$($FLOW model "$MD" sonnet); echo "$out" | grep -q "Model: Sonnet 5.6 · medium (picked; suggested Haiku 5.5 · medium)" && ok "model: a pick with no effort takes medium" || bad "model pick: $out"
+out=$($FLOW model "$MD"); echo "$out" | grep -q "Suggested: Sonnet 5.6 · medium" && ok "model: shows the suggestion" || bad "model show: $out"
+out=$($FLOW model "$MD" sonnet); echo "$out" | grep -q "Model: Sonnet 5.6 · medium (picked; suggested Sonnet 5.6 · medium)" && ok "model: a pick with no effort takes medium" || bad "model pick: $out"
 out=$($FLOW model "$MD" high); echo "$out" | grep -q "Sonnet 5.6 · high (picked" && ok "model: an effort alone keeps the picked model" || bad "model effort: $out"
-out=$($FLOW model "$MD" --json); echo "$out" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['model']=='sonnet' and d['effort']=='high' and d['how']=='picked' and d['suggested']['model']=='haiku'" && ok "model --json: pick and suggestion" || bad "model json: $out"
+out=$($FLOW model "$MD" --json); echo "$out" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['model']=='sonnet' and d['effort']=='high' and d['how']=='picked' and d['suggested']['model']=='sonnet'" && ok "model --json: pick and suggestion" || bad "model json: $out"
 $FLOW model "$MD" gpt4 >/dev/null 2>&1 && bad "model: a bad model is refused" || ok "model: a bad model is refused"
 # A manual pick changes what the next chat starts with (terminal opener and manual step).
 $FLOW config opener iterm >/dev/null
@@ -809,17 +798,17 @@ echo "$out" | grep -q "MODEL .*Docs: Sonnet 5.6 · high (picked)" && echo "$out"
 $FLOW config opener print >/dev/null
 $FLOW model "$MD" suggested >/dev/null; grep -q "^model: $" "$MD" && grep -q "^effort: $" "$MD" && ok "model suggested: drops the pick" || bad "model suggested"
 sub "$MD" '^session:.*' 'session: '; sub "$MD" '^status:.*' 'status: pending'
-out=$($FLOW start "$MD" 2>&1); echo "$out" | grep -q '"model": "haiku", "effort": "medium", "how": "suggested"' && echo "$out" | grep -q -- "--model 'haiku' --effort 'medium'" && ok "start: the manual step carries the suggestion" || bad "start model: $out"
+out=$($FLOW start "$MD" 2>&1); echo "$out" | grep -q '"model": "sonnet", "effort": "medium", "how": "suggested"' && echo "$out" | grep -q -- "--model 'sonnet' --effort 'medium'" && ok "start: the manual step carries the suggestion" || bad "start model: $out"
 mkdir -p "$T/mr2"; MR2=$(CLAUDE_CODE_SESSION_ID=17171717-1717-1717-1717-171717171717 $FLOW new "$T/mr2" "Advisor job" --type feature --task "Plan." 2>/dev/null)
 MA2=$($FLOW add "$MR2" "Code" --type fix --task "Change src/a.py so b works. Done when tests pass." 2>/dev/null); $FLOW split "$MR2" >/dev/null 2>&1
-out=$($FLOW start "$MA2" 2>&1); echo "$out" | grep -q -- "--advisor 'opus'" && echo "$out" | grep -q "MANUAL: then type /advisor opus" && ok "start: the manual step prints the /advisor opus fallback" || bad "start advisor: $out"
+out=$($FLOW start "$MA2" 2>&1); echo "$out" | grep -q "MANUAL STEP" && ! echo "$out" | grep -q -- "--advisor\|type /advisor" && ok "start: the manual step asks for no /advisor" || bad "start advisor: $out"
 fill "$MD" Handoff "Halfway."; sub "$MD" '^status:.*' 'status: working'; $FLOW model "$MD" opus >/dev/null
 out=$($FLOW relay "$MD" --no-retire 2>&1); echo "$out" | grep -q "Model: switch this chat to Opus 5.6 · medium first (model claude-opus-5-6, effort medium)" && ok "relay: the fresh chat starts with the note's pick" || bad "relay pick: $out"
 out=$($FLOW tree --json --cwd "$MR"); echo "$out" | python3 -c "
 import json,sys
 t=json.load(sys.stdin); k=t['projects'][0]['jobs'][0]['children']
-assert k[0]['model']['model']=='opus' and k[0]['model']['how']=='picked' and k[0]['model']['suggested']=='Haiku 5.5 · medium', k[0]['model']
-assert k[1]['model']['how']=='suggested' and k[1]['model']['why']=='feat, L'" && ok "tree --json: each note's model, effort and suggestion" || bad "tree model: $out"
+assert k[0]['model']['model']=='opus' and k[0]['model']['how']=='picked' and k[0]['model']['suggested']=='Sonnet 5.6 · medium', k[0]['model']
+assert k[1]['model']['how']=='suggested' and k[1]['model']['why']=='feat'" && ok "tree --json: each note's model, effort and suggestion" || bad "tree model: $out"
 $FLOW config router false >/dev/null
 MO=$($FLOW add "$MJ" "Off" 2>"$T/mr.err"); grep -q "^suggested: $" "$MO" && grep -q "router off" "$T/mr.err" && ok "router off: no suggestion, default model" || bad "router off: $(cat "$T/mr.err")"
 $FLOW config router --unset >/dev/null

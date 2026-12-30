@@ -2,6 +2,15 @@
 
 Details and decisions up to 1.19: [docs/history/all-in-one-design.md](docs/history/all-in-one-design.md) (the measurement scripts were removed in 2.0.0).
 
+## 2.3.0 (2026-12-30): Opus plans, Sonnet works; Claude's own tools
+
+- Router simplified: the note's role decides, not keywords, type or size. A job's own chat is suggested Opus, every subtask Sonnet, and a subtask added with the new `--plan` flag (it plans or is complex) Opus. Always medium effort. `--size` is gone.
+- Haiku runs no chats any more: it is out of the suggestions, `flow model` and the buttons. It is only for helper agents that gather context. Older notes that suggest Haiku read as Sonnet.
+- Terminal chats no longer force every subagent onto Haiku (`CLAUDE_CODE_SUBAGENT_MODEL`), which also hit subagents that write code.
+- Desktop: a chat already on a newer version of the suggested family is not switched back.
+- The `/advisor` hookup is gone (Claude Code turns the advisor off on January 5, 2027), with its manual step. Instead an Opus helper agent gives a second opinion on plans and on costly choices, in the terminal and the desktop app.
+- Claude's own skills are used at set moments (`/code-review`, `/simplify`, `/security-review`, `/run`, `/init`), named in the chat and listed in Result under `Tools used:`.
+
 ## 2.2.1 (2026-12-30): coding build steps go to Sonnet
 
 - Router: a `build` step whose Task is really coding (it asks to build, implement or create a module, page, feature, API …) is suggested Sonnet · medium instead of Haiku, and is never guessed size S for being short. Build tooling (deps, bundler, packaging) stays on Haiku.
