@@ -108,7 +108,7 @@ Each skill's Mermaid diagram source sits in its folder as `diagram.mmd`; the ove
 | Skill | Tested |
 |---|---|
 | ui-pipeline | In use; not re-tested after the setup paths were made generic |
-| session-flow | `test_flow.sh`: 327 checks (order rules, refusals, gist, roll-up, relay and stale handoffs, token hook, settings, both openers, the lock, doctor incl. the benAI mods warning). `claude plugin test`: 44 checks of the band (flow step, context meter) and the pane's tabs (Task, All jobs, Settings). `claude plugin validate`: passes. Fresh-user install (empty config, plugin from the marketplace, `flow doctor`, a full job with FLOW_DRY and with the print opener, a subtask relayed twice) passed. Live runs in iTerm2 and Terminal.app passed. tmux: covered by `test_flow.sh` only (not installed here). Desktop app: tested by hand |
+| session-flow | `test_flow.sh`: 345 checks (order rules, refusals, gist, roll-up, relay and stale handoffs, token hook, settings, both openers, the lock, doctor incl. the benAI mods warning). `claude plugin test`: 44 checks of the band (flow step, context meter) and the pane's tabs (Task, All jobs, Settings). `claude plugin validate`: passes. Fresh-user install (empty config, plugin from the marketplace, `flow doctor`, a full job with FLOW_DRY and with the print opener, a subtask relayed twice) passed. Live runs in iTerm2 and Terminal.app passed. tmux: covered by `test_flow.sh` only (not installed here). Desktop app: tested by hand |
 | project-timeline | `test_timeline.py`: 25 tests, on Python 3.9 and 3.14. Tried on 8 real projects (web, Android, WordPress, no git). One fresh-session run from the words "project timeline" passed. PDF tested on macOS with Chrome; Windows and Linux untested |
 
 ## License

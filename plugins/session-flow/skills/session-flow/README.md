@@ -64,4 +64,4 @@ Needs Python 3.8+. Works on macOS (terminal and desktop app), Linux and WSL (pri
 The [plugin README](../../README.md) has the first-job walkthrough, all settings, `flow doctor`, trash and restore, and troubleshooting.
 
 ## Tests
-`plugins/session-flow/skills/session-flow/scripts/test_flow.sh` checks the order rules, refusals, gist and roll-up, relay, the token hook, settings, openers, the lock and `doctor`, without opening any chats. `claude plugin test plugins/session-flow` checks the band, its modules and the pane's tabs, Settings included (77 checks).
+`plugins/session-flow/tests/test_flow.sh` checks the order rules, refusals, gist and roll-up, relay, the token hook, settings, openers, the lock and `doctor`, without opening any chats. `claude plugin test plugins/session-flow` checks the band, its modules and the pane's tabs, Settings included (77 checks).

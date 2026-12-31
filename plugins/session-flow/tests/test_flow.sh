@@ -2,7 +2,8 @@
 # Script tests for flow.py. Opens no chats (FLOW_DRY=1) and uses a throwaway config folder.
 #   bash test_flow.sh
 set -u
-HERE="$(cd "$(dirname "$0")" && pwd)"
+PLUGIN="$(cd "$(dirname "$0")/.." && pwd)"
+HERE="$PLUGIN/skills/session-flow/scripts"
 FLOW="python3 $HERE/flow.py"
 T=$(mktemp -d)
 export CLAUDE_CONFIG_DIR="$T/config" FLOW_DRY=1 CLAUDE_CODE_SESSION_ID=11111111-1111-1111-1111-111111111111
@@ -15,6 +16,7 @@ bad()  { fail=$((fail+1)); echo "FAIL $1"; }
 has()  { grep -q -- "$2" "$1" && ok "$3" || bad "$3"; }
 hasf() { grep -qF -- "$2" "$1" && ok "$3" || bad "$3"; }
 st()   { sed -n 's/^status: //p' "$1"; }
+python3 "$PLUGIN/src/build.py" --check >/dev/null 2>&1 && ok "build: flow.py matches src/" || bad "build: flow.py is out of date; run python3 src/build.py"
 # Portable in-place edit (BSD and GNU sed differ): sub <file> <regex> <replacement>
 sub()  { python3 - "$@" <<'PY'
 import sys, re

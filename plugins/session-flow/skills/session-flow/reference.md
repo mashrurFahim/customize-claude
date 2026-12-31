@@ -30,7 +30,7 @@ The note's role decides, never the words of its Task:
 
 Haiku runs no chats. It is only for helper agents that gather context (old notes, handoffs, earlier chats), started with `model: haiku`; `flow model` refuses it, and an older note that still says `suggested: haiku/…` reads as Sonnet. There is no `--advisor` flag: Claude Code turns `/advisor` off in January 2027, so the skill asks an Opus helper agent for a second opinion instead (SKILL.md, "Claude's own tools").
 
-Versions: a terminal chat starts with the family name (`--model opus`), which Claude Code resolves to the newest one. The desktop app needs an exact id, kept in `MODELS` (`flowlib/router.py`) and `MODEL_NAMES` (`hooks/core/state.ts`): update both when a new version comes out. A chat already on a newer version of the same family is left alone.
+Versions: a terminal chat starts with the family name (`--model opus`), which Claude Code resolves to the newest one. The desktop app needs an exact id, kept in `MODELS` (`src/flowlib/router.py` in the plugin folder; rebuild with `python3 src/build.py`) and `MODEL_NAMES` (`hooks/core/state.ts`): update both when a new version comes out. A chat already on a newer version of the same family is left alone.
 
 Medium is always suggested; other efforts are only ever the user's pick. Pick with `flow add … --model opus --effort high`, `flow model <note> sonnet low`, an effort alone (`flow model <note> high`), or back to the suggestion with `flow model <note> suggested`; the band (on a start step) and the job tree pane (on any note not done) have **Opus · Sonnet · Effort** buttons that run the same command. A pick on a note whose chat is already open applies to its next chat (a relay). Setting `router: false`: no suggestions, chats start on Claude Code's default model unless picked.
 
@@ -122,7 +122,7 @@ The Stop hook and the title hooks (the session-flow plugin installs them; by han
 "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "python3 \"/path/to/session-flow/scripts/flow.py\" hook-title", "timeout": 10 }] }]
 ```
 
-`FLOW_DRY=1` prints actions without opening, waking or retiring sessions; `FLOW_MANUAL=1` acts as in the desktop app. `scripts/test_flow.sh` checks the order rules, settings, openers, the lock and `doctor` without opening any chats. Notes are written atomically under a lock (`.session-flow-note/.flow.lock`), so two flow commands never overwrite each other.
+`FLOW_DRY=1` prints actions without opening, waking or retiring sessions; `FLOW_MANUAL=1` acts as in the desktop app. `tests/test_flow.sh` (in the plugin folder) checks the order rules, settings, openers, the lock and `doctor` without opening any chats. Notes are written atomically under a lock (`.session-flow-note/.flow.lock`), so two flow commands never overwrite each other.
 
 Platforms: macOS (terminal and desktop app), Linux and WSL (the print opener; Python 3.8+, no other tools needed). Native Windows works with manual steps only and is untested.
 

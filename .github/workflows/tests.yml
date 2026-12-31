@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run session-flow tests
-        run: bash plugins/session-flow/skills/session-flow/scripts/test_flow.sh
+        run: bash plugins/session-flow/tests/test_flow.sh
 
   project-timeline:
     runs-on: ubuntu-latest
