@@ -2,6 +2,11 @@
 
 Details and decisions up to 1.19: [docs/history/all-in-one-design.md](docs/history/all-in-one-design.md) (the measurement scripts were removed in 2.0.0).
 
+## 2.3.1 (2027-01-01): one built flow.py
+
+- `flow.py` no longer loads its modules with `exec()` on every run, which skill scanners (NVIDIA SkillSpector) flag as critical. The code to edit is now in `src/`; `python3 src/build.py` joins it into the one `flow.py` that ships. No change in behaviour.
+- The tests moved out of the skill folder to `tests/test_flow.sh`, with a new check that `flow.py` matches `src/`.
+
 ## 2.3.0 (2026-12-30): Opus plans, Sonnet works; Claude's own tools
 
 - Router simplified: the note's role decides, not keywords, type or size. A job's own chat is suggested Opus, every subtask Sonnet, and a subtask added with the new `--plan` flag (it plans or is complex) Opus. Always medium effort. `--size` is gone.

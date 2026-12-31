@@ -126,7 +126,8 @@ Testing without opening chats: `FLOW_DRY=1` prints what would happen; `FLOW_MANU
 ## More
 
 - [SKILL.md](skills/session-flow/SKILL.md): the rules Claude follows. [reference.md](skills/session-flow/reference.md): every command and detail, read only when needed.
-- `skills/session-flow/scripts/test_flow.sh`: tests (no chats opened). Layout: `hooks/` (band, pane, modules, core), `skills/session-flow/scripts/flow.py` plus `flowlib/`.
+- `tests/test_flow.sh`: tests (no chats opened). Layout: `hooks/` (band, pane, modules, core), `src/` (`flow.py` and `flowlib/`, the code to edit).
+- `skills/session-flow/scripts/flow.py` is built: edit `src/`, then run `python3 src/build.py`. The tests fail when it is out of date.
 - [CHANGELOG.md](CHANGELOG.md). Older design notes: [docs/history/](docs/history/all-in-one-design.md).
 
 License: MIT.
