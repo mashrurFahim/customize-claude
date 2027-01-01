@@ -31,3 +31,14 @@ jobs:
           python-version: "3.12"
       - name: Run project-timeline tests
         run: python plugins/project-timeline/skills/project-timeline/scripts/test_timeline.py
+
+  reel-verdict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run reel-verdict tests
+        run: python skills/reel-verdict/scripts/test_reels.py
