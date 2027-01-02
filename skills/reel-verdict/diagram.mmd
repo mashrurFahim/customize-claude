@@ -1,0 +1,11 @@
+flowchart LR
+    U([Reel links or<br/>a screen recording]) --> L[1 Log<br/>before reading]
+    L --> R[2 Read<br/>captions · speech · screen]
+    R -- "site blocks it" --> A[Ask for a<br/>screen recording]
+    A --> R
+    R --> K{3 Known topic?}
+    K -- "yes, fresh" --> V
+    K -- "no, or over 30 days old" --> C[4 Check<br/>official sources, then your setup]
+    C --> V([5 Verdict<br/>Yay · Nay · Already have it · Maybe later])
+    V --> T[(log · topics · money ideas)]
+    V -- "Yay, and you agree" --> S[Change your setup]
